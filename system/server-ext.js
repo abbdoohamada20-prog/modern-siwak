@@ -350,7 +350,7 @@
     const schBtn = o => `<button class="btn sm" data-fsch="${esc(o.id)}">📅 ${o.shipOn ? 'غيّر الميعاد' : 'جدولة'}</button>`;
     const depBtn = o => `<button class="btn sm" data-fdep="${esc(o.id)}">💰 ${num(o.deposit && o.deposit.amount) ? 'عربون ' + fmt(o.deposit.amount) : 'عربون'}</button>`;
     const act = o => tab === 'deposits' ? (RO ? `<span class="pill">${BL[bucket(o)]}</span>` : `<span class="pill">${BL[bucket(o)]}</span> ${depBtn(o)}`) : RO ? (tab === 'online' ? `<span class="pill">${BL[bucket(o)]}</span>` : '') : tab === 'online' ? `<span class="pill">${BL[bucket(o)]}</span>` : (tab === 'new' || tab === 'scheduled') ? depBtn(o) + ' ' + schBtn(o) + ' ' +  `<button class="btn sm pri" data-fship="${esc(o.id)}|fabrizio">اتشحن فابريزيو</button> <button class="btn sm pri" data-fship="${esc(o.id)}|power">اتشحن باور</button> <button class="btn sm danger" data-fcancel="${esc(o.id)}">إلغاء</button>`
-      : tab === 'shipped' ? `<button class="btn sm pri" data-fdel="${esc(o.id)}">✓ تم التسليم</button> <button class="btn sm" data-fret="${esc(o.id)}">↩ مرتجع</button> <button class="btn sm" data-fundo="${esc(o.id)}">رجّعه جديد</button>`
+      : tab === 'shipped' ? depBtn(o) + ` <button class="btn sm pri" data-fdel="${esc(o.id)}">✓ تم التسليم</button> <button class="btn sm" data-fret="${esc(o.id)}">↩ مرتجع</button> <button class="btn sm" data-fundo="${esc(o.id)}">رجّعه جديد</button>`
       : tab === 'due' ? `<button class="btn sm" data-fundel="${esc(o.id)}">لسه ما اتسلّمش</button>`
       : '';
     const chk = tab === 'due' && !RO;
