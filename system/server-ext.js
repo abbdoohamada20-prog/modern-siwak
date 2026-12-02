@@ -545,3 +545,16 @@
   new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true });
   apply();
 })();
+
+// مركز القيادة لغير الأدمن: من غير "صحة البزنس" و"أهم التنبيهات" و"الشغل المفتوح"
+(function () {
+  const base = afterRender.command;
+  afterRender.command = function () {
+    try { if (base) base.apply(this, arguments); } catch (e) {}
+    if (window.MS_ME.role === 'admin') return;
+    const v = document.getElementById('view'); if (!v) return;
+    v.querySelectorAll('.card.kpi').forEach(c => { const l = c.querySelector('.l'); if (l && /صحة البزنس/.test(l.textContent)) c.remove(); });
+    v.querySelectorAll('.card').forEach(c => { const h = c.querySelector('h3'); if (h && /محتاج تعمله دلوقتي|الشغل المفتوح/.test(h.textContent)) c.remove(); });
+    v.querySelectorAll('a[href="#alerts"],a[href="#health"]').forEach(a => a.replaceWith(document.createTextNode(a.textContent)));
+  };
+})();
