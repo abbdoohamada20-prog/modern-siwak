@@ -9,21 +9,17 @@
 
   // ---------------- تسجيل الدخول ----------------
   let readyResolve; const ready = new Promise(r => (readyResolve = r));
-  const ME = { id: null, email: '', name: '', role: null, agent: null };
+  const ME = { id: null, email: '', name: '', role: null, pages: [] };
   window.MS_ME = ME;
 
   async function loadProfile(session) {
     ME.id = session.user.id; ME.email = session.user.email || '';
     const { data: p } = await sb.from('profiles').select('*').eq('id', ME.id).maybeSingle();
     if (!p || p.active === false || !p.role) { await sb.auth.signOut(); showLogin('الحساب ده مش متفعّل على السيستم — كلّم الأدمن'); return false; }
+    if (!['admin', 'manager', 'viewer'].includes(p.role)) { showLogin('الحساب ده مالوش دخول على السيستم — ادخل بحساب تاني'); return false; }
     ME.name = p.name || p.username || ME.email; ME.role = p.role;
-    ME.agent = p.agent_key || (/حسام/.test(p.name || '') ? 'hossam' : /نيو/.test(p.name || '') ? 'new' : null);
+    ME.pages = Array.isArray(p.ms_pages) ? p.ms_pages : [];
     document.body.classList.add('role-' + ME.role);
-    if (ME.role === 'courier') {
-      if (ME.agent) try { localStorage.setItem('ms.agent', ME.agent); } catch {}
-      if (!/^#agent/.test(location.hash)) location.hash = '#agent';
-      window.addEventListener('hashchange', () => { if (!/^#agent/.test(location.hash)) location.hash = '#agent'; });
-    }
     return true;
   }
 
@@ -154,7 +150,7 @@
   const user = {
     get name() { return ME.name; }, get email() { return ME.email; }, get role() { return ME.role; }, get agent() { return ME.agent; },
     id: async () => ME.id,
-    can: async (perm) => perm === 'data.write' ? ['admin', 'manager', 'courier'].includes(ME.role) : ME.role === 'admin',
+    can: async (perm) => perm === 'data.write' ? ['admin', 'manager'].includes(ME.role) : ME.role === 'admin',
   };
 
   // ---------------- الفانكشنز ----------------

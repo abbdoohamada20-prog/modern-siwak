@@ -206,3 +206,101 @@
   }
   afterBoot();
 })();
+
+/* =====================================================================
+ * الصلاحيات: السيستم ليك (أدمن) وللي إنت تديله صفحات معينة
+ *  - مفيش مناديب جوه السيستم، ومفيش شاشة مندوب
+ *  - الأدمن بيختار لكل حساب الصفحات اللي يشوفها من "المستخدمين والصلاحيات"
+ * ===================================================================== */
+(function () {
+  const ME = window.MS_ME;
+  const HIDDEN = ['agent'];                        // شاشة المندوب: مقفولة للكل
+  const ADMIN_ONLY = ['users', 'import', 'settings'];
+  const isAdmin = () => ME.role === 'admin';
+  const allowed = v => !HIDDEN.includes(v) && (isAdmin() || (!ADMIN_ONLY.includes(v) && (ME.pages || []).includes(v)));
+  const pageList = () => [...document.querySelectorAll('nav.menus a[data-v]')]
+    .filter(a => !HIDDEN.includes(a.dataset.v) && !ADMIN_ONLY.includes(a.dataset.v))
+    .map(a => ({ v: a.dataset.v, label: (a.querySelector('span:last-child') || a).textContent.replace(/\d+$/, '').trim(), grp: a.dataset.grp || '' }));
+  const firstAllowed = () => (pageList().find(p => allowed(p.v)) || {}).v;
+
+  // صفحة إدارة المستخدمين (للأدمن بس)
+  TITLES.users = 'المستخدمين والصلاحيات';
+  const U = { list: null, busy: false, err: '' };
+  async function loadUsers() { try { U.list = (await window.msFn('users', { action: 'list' })).users; U.err = ''; } catch (e) { U.err = e.message; } scheduleRender(); }
+  OPS_VIEWS.users = function () {
+    if (!isAdmin()) return '<div class="card">مش متاح</div>';
+    if (!U.list && !U.busy) { U.busy = true; loadUsers().finally(() => { U.busy = false; }); }
+    const pages = pageList(); const grps = [...new Set(pages.map(p => p.grp))];
+    const RL = { admin: 'أدمن (كل حاجة)', manager: 'مدير (يعدّل في الصفحات اللي تختارها)', viewer: 'عرض بس (يشوف الصفحات اللي تختارها)' };
+    const users = (U.list || []).filter(u => ['admin', 'manager', 'viewer'].includes(u.role) || u.role == null);
+    const card = u => {
+      const me = u.id === ME.id, pg = Array.isArray(u.ms_pages) ? u.ms_pages : [];
+      return `<div class="card" style="margin-bottom:12px" data-uid="${esc(u.id)}">
+        <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><b style="font-size:16px">${esc(u.name || u.username)}</b><span class="small muted ltr">${esc(u.username || '')}</span>
+          ${u.active === false ? '<span class="pill st-problem">موقوف</span>' : ''}<span class="spacer"></span>
+          ${me ? '<span class="pill">ده حسابك</span>' : `<select data-urole>${Object.entries(RL).filter(([k]) => k !== 'admin').map(([k, l]) => `<option value="${k}" ${u.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          <button class="btn sm" data-upass>غيّر الباسورد</button>
+          <button class="btn sm ${u.active === false ? 'pri' : 'danger'}" data-uact="${u.active === false ? '1' : '0'}">${u.active === false ? 'فعّله' : 'وقّفه'}</button>`}
+        </div>
+        ${u.role === 'admin' ? '<div class="small muted" style="margin-top:6px">الأدمن بيشوف كل الصفحات</div>' : `<div style="margin-top:10px">${grps.map(g => `<div style="margin-bottom:8px"><div class="small b" style="margin-bottom:4px">${esc(g)}</div><div class="row" style="gap:6px 14px;flex-wrap:wrap">${pages.filter(p => p.grp === g).map(p => `<label class="small" style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" data-upg="${esc(p.v)}" ${pg.includes(p.v) ? 'checked' : ''}>${esc(p.label)}</label>`).join('')}</div></div>`).join('')}
+          <div class="row" style="gap:8px;margin-top:6px"><button class="btn sm" data-uall>اختار الكل</button><button class="btn sm" data-unone>شيل الكل</button><span class="spacer"></span><button class="btn sm pri" data-usave>حفظ الصلاحيات</button></div></div>`}
+      </div>`;
+    };
+    return `<div class="sub" style="margin-bottom:12px">المناديب مش بيدخلوا السيستم. هنا بتعمل حساب لأي حد (زي سليمان) وتختار الصفحات اللي يشوفها بس. الصفحات اللي مش متعلّم عليها بتختفي من عنده، والفلوس (الصندوق والمصروفات) ما بتوصلّوش أصلاً لو مش مديله صفحتها.</div>
+      ${U.err ? `<div class="card" style="color:#b42318;margin-bottom:12px">${esc(U.err)}</div>` : ''}
+      ${U.list ? users.map(card).join('') : '<div class="card muted">بحمّل…</div>'}
+      <div class="card"><h3>حساب جديد</h3><div class="form">
+        <label>الاسم<input id="nuName" placeholder="سليمان"></label>
+        <label>اسم الدخول (إنجليزي)<input id="nuUser" class="ltr" placeholder="suliman"></label>
+        <label>الباسورد (٨ حروف على الأقل)<input id="nuPass" type="password" class="ltr" autocomplete="new-password"></label>
+        <label>الدور<select id="nuRole"><option value="manager">${RL.manager}</option><option value="viewer">${RL.viewer}</option></select></label>
+        <label style="align-self:end"><button class="btn pri" id="nuGo">اعمل الحساب</button></label>
+      </div><div class="small muted">بعد ما يتعمل، علّم على الصفحات اللي يشوفها ودوس "حفظ الصلاحيات".</div></div>`;
+  };
+  afterRender.users = () => {
+    const call = async (body, ok) => { try { await window.msFn('users', body); toast(ok); await loadUsers(); } catch (e) { toast(e.message, 6000); } };
+    document.querySelectorAll('[data-uid]').forEach(c => {
+      const id = c.dataset.uid, q = s => c.querySelector(s);
+      if (q('[data-uall]')) q('[data-uall]').onclick = () => c.querySelectorAll('[data-upg]').forEach(x => x.checked = true);
+      if (q('[data-unone]')) q('[data-unone]').onclick = () => c.querySelectorAll('[data-upg]').forEach(x => x.checked = false);
+      if (q('[data-usave]')) q('[data-usave]').onclick = () => call({ action: 'update', id, pages: [...c.querySelectorAll('[data-upg]:checked')].map(x => x.dataset.upg) }, 'اتحفظت الصلاحيات');
+      if (q('[data-urole]')) q('[data-urole]').onchange = e => call({ action: 'update', id, role: e.target.value }, 'اتغيّر الدور');
+      if (q('[data-uact]')) q('[data-uact]').onclick = e => { const on = e.target.dataset.uact === '1'; if (!on && !confirm('توقف الحساب ده؟ مش هيقدر يدخل لحد ما تفعّله تاني.')) return; call({ action: 'update', id, active: on }, on ? 'اتفعّل' : 'اتوقف'); };
+      if (q('[data-upass]')) q('[data-upass]').onclick = () => {
+        showModal(`<h2>باسورد جديد</h2><div class="form"><label>الباسورد (٨ حروف على الأقل)<input id="upNew" type="password" class="ltr" autocomplete="new-password"></label></div><div class="row"><span class="spacer"></span><button class="btn" data-close>إلغاء</button><button class="btn pri" id="upGo">حفظ</button></div>`);
+        document.getElementById('upGo').onclick = async () => { const v = document.getElementById('upNew').value; document.querySelector('[data-close]').click(); await call({ action: 'password', id, password: v }, 'اتغيّر الباسورد'); };
+      };
+    });
+    const go = document.getElementById('nuGo');
+    if (go) go.onclick = async () => {
+      const v = id => document.getElementById(id).value;
+      go.disabled = true;
+      await call({ action: 'create', name: v('nuName').trim(), username: v('nuUser').trim(), password: v('nuPass'), role: v('nuRole') }, 'اتعمل الحساب — اختار صفحاته تحت');
+      go.disabled = false;
+    };
+  };
+
+  // القايمة: شيل شاشة المندوب، وضيف صفحة المستخدمين للأدمن، واخفي اللي مش مسموح
+  function applyNav() {
+    const nav = document.querySelector('nav.menus'); if (!nav || !ME.role) return false;
+    if (isAdmin() && !nav.querySelector('a[data-v="users"]')) {
+      const st = nav.querySelector('a[data-v="settings"]');
+      if (st) { const a = st.cloneNode(true); a.href = '#users'; a.dataset.v = 'users'; a.querySelector('span:last-child').textContent = 'المستخدمين والصلاحيات'; st.after(a); }
+    }
+    nav.querySelectorAll('a[data-v]').forEach(a => { a.style.display = allowed(a.dataset.v) ? '' : 'none'; });
+    nav.querySelectorAll('.menu').forEach(m => { const any = [...m.querySelectorAll('a[data-v]')].some(a => a.style.display !== 'none'); m.style.display = any ? '' : 'none'; });
+    return true;
+  }
+  const baseRender = render;
+  render = function () {
+    applyNav();
+    if (ME.role && !allowed(S.view)) {
+      const f = firstAllowed();
+      if (f && f !== S.view) { location.hash = '#' + f; return; }
+      const el = document.getElementById('view'); if (el) el.innerHTML = '<div class="card empty">الصفحة دي مش متاحة لحسابك — كلّم عبدالرحمن يفتحهالك</div>';
+      return;
+    }
+    return baseRender.apply(this, arguments);
+  };
+  const t = setInterval(() => { if (applyNav()) { clearInterval(t); if (ME.role && !allowed(S.view)) route(); } }, 300);
+})();
