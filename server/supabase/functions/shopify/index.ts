@@ -11,7 +11,7 @@ import { shopRaw } from "../_shared/shopify.ts";
 // العمليات المسموح بيها بس (نفس اللي السيستم بيستخدمه)
 const ALLOWED_MUTATIONS = new Set([
   "orderUpdate", "tagsAdd", "orderMarkAsPaid", "orderCancel",
-  "fulfillmentCreate", "fulfillmentTrackingInfoUpdate",
+  "fulfillmentCreate", "fulfillmentTrackingInfoUpdate", "fulfillmentEventCreate",
 ]);
 const COURIER_MUTATIONS = new Set(["tagsAdd", "orderUpdate"]);
 

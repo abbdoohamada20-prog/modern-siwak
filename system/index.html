@@ -3193,8 +3193,15 @@ async function shopPush(o, what, extra = {}) {
       await writeDoc('orders/' + o.id, { shopNote: note }, 'update');
     }
     if (what === 'delivered') {
-      try { await shopMut(`mutation($input:OrderMarkAsPaidInput!){orderMarkAsPaid(input:$input){userErrors{field message}}}`, { input: { id: o.shopifyId } }); await writeDoc('orders/' + o.id, { shopifyTodo: null }, 'update'); }
-      catch { /* لو شوبيفاي رفض التعليم كمدفوع بيفضل في قايمة «محتاج يتعلّم» */ }
+      // ١) "اتوصل" على كل شحنات الأوردر (زي زرار Mark as delivered)
+      const fr = extractPayload(await S.mcp.callTool('Shopify', 'graphql_query', { query: `query($id:ID!){order(id:$id){displayFinancialStatus fulfillments(first:10){id displayStatus}}}`, variables: { id: o.shopifyId } }));
+      const od = fr && fr.data && fr.data.order;
+      for (const f of ((od && od.fulfillments) || [])) if (f.displayStatus !== 'DELIVERED')
+        await shopMut(`mutation($e:FulfillmentEventInput!){fulfillmentEventCreate(fulfillmentEvent:$e){userErrors{field message}}}`, { e: { fulfillmentId: f.id, status: 'DELIVERED', happenedAt: new Date().toISOString() } });
+      // ٢) "تم الدفع"
+      if (!od || !['PAID', 'REFUNDED', 'PARTIALLY_REFUNDED'].includes(od.displayFinancialStatus))
+        await shopMut(`mutation($input:OrderMarkAsPaidInput!){orderMarkAsPaid(input:$input){userErrors{field message}}}`, { input: { id: o.shopifyId } });
+      await writeDoc('orders/' + o.id, { shopifyTodo: null }, 'update');
     }
     if (what === 'cancelled') {
       try { await shopMut(`mutation($id:ID!){orderCancel(orderId:$id,reason:CUSTOMER,refund:false,restock:true,notifyCustomer:false){orderCancelUserErrors{field message}}}`, { id: o.shopifyId }); }
