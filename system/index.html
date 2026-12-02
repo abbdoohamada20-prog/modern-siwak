@@ -3204,8 +3204,11 @@ async function shopPush(o, what, extra = {}) {
       await writeDoc('orders/' + o.id, { shopifyTodo: null }, 'update');
     }
     if (what === 'cancelled') {
-      try { await shopMut(`mutation($id:ID!){orderCancel(orderId:$id,reason:CUSTOMER,refund:false,restock:true,notifyCustomer:false){orderCancelUserErrors{field message}}}`, { id: o.shopifyId }); }
-      catch { await writeDoc('orders/' + o.id, { shopifyTodo: 'cancel' }, 'update'); }
+      const r = await shopMut(`mutation($id:ID!){orderCancel(orderId:$id,reason:CUSTOMER,refund:false,restock:true,notifyCustomer:false){orderCancelUserErrors{field message}}}`, { id: o.shopifyId });
+      const ce = r && r.orderCancel && r.orderCancel.orderCancelUserErrors;
+      if (ce && ce.length) throw { code: 'shop_err', message: ce.map(e => e.message).join('، ') };
+      await writeDoc('orders/' + o.id, { shopifyTodo: null, shopifyStatus: 'cancelled' }, 'update');
+      toast(`${o.num} اتلغى على شوبيفاي كمان`, 4000);
     }
     await writeDoc('orders/' + o.id, { shopPushErr: null }, 'update');
   } catch (e) {
@@ -3226,7 +3229,7 @@ opsUpdate = async function (o, data) {
   else if (data.dispatch && o.dispatch && data.dispatch.powerRef && data.dispatch.powerRef !== o.dispatch.powerRef) what = 'ship';
   else if (data.status === 'delivered' && o.status !== 'delivered') what = 'delivered';
   else if (data.status === 'returned' && o.status !== 'returned') what = 'returned';
-  else if (data.status === 'cancelled' && o.status !== 'cancelled') what = 'cancelled';
+  else if (data.status === 'cancelled' && o.status !== 'cancelled' && o.shopifyId) what = confirm(`${o.num} اتلغى على السيستم.\n\nتلغيه على شوبيفاي كمان (Cancelled)؟`) ? 'cancelled' : null;
   if (what) shopPush(n, what, { why: data.opsNote });
   return ok;
 };
