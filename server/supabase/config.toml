@@ -1,0 +1,10 @@
+project_id = "jhrivsfmeysqxagksqiv"
+
+[functions.shopify-webhook]
+verify_jwt = false
+
+[functions.payment-sms]
+verify_jwt = false
+
+[functions.pay]
+verify_jwt = false
