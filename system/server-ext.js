@@ -304,3 +304,151 @@
   };
   const t = setInterval(() => { if (applyNav()) { clearInterval(t); if (ME.role && !allowed(S.view)) route(); } }, 300);
 })();
+
+/* =====================================================================
+ * صفحة "الأوردرات: شحن وتحصيل"
+ *  جديد → اتشحن (فابريزيو / باور) → اتسلّم (مستحق من شركة الشحن) → اتحصّل (دخل الصندوق)
+ *  + ملغي + مرتجع. التحصيل بيدخل الصندوق بس لما تدوس "تم الاستلام".
+ * ===================================================================== */
+(function () {
+  const START = '2026-12-01';
+  const CAR = { fabrizio: 'فابريزيو', power: 'باور' };
+  const AGENTS = { hossam: 'حسام', new: 'نيو' };
+  const F = S.flow = S.flow || { tab: 'new', car: 'fabrizio', q: '', sel: new Set() };
+  const carOf = o => (o.dispatch && o.dispatch.carrier) || (/فابريزيو/.test(o.courier || '') ? 'fabrizio' : /باور|power/i.test(o.courier || '') ? 'power' : '');
+  const codOf = o => num(o.dispatch && o.dispatch.cod != null ? o.dispatch.cod : Math.max(0, Math.ceil(num(o.total) - num(o.paid))));
+  const all = () => [...S.orders.values()].filter(o => (o.date || '') >= START);
+  const bucket = o => {
+    if (o.status === 'cancelled') return 'cancelled';
+    if (o.status === 'returned') return 'returned';
+    if (o.status === 'delivered') return o.collectedAt || codOf(o) === 0 ? 'collected' : 'due';
+    if (o.dispatch || o.status === 'shipped') return 'shipped';
+    return 'new';
+  };
+  const TABS = [['new', 'جديد'], ['shipped', 'اتشحن'], ['due', 'اتسلّم — مستني التحصيل'], ['collected', 'اتحصّل'], ['returned', 'مرتجع'], ['cancelled', 'ملغي']];
+  const SUB = ['shipped', 'due', 'collected', 'returned'];
+  const STL = { new: 'جديد', confirmed: 'متأكد', ready: 'جاهز', problem: 'مشكلة' };
+
+  TITLES.flow = 'الأوردرات — شحن وتحصيل';
+  OPS_VIEWS.flow = function () {
+    const list = all(); const by = {}; TABS.forEach(([k]) => by[k] = []); list.forEach(o => by[bucket(o)].push(o));
+    const tab = F.tab; const sub = SUB.includes(tab);
+    const qq = arDigits(F.q || '').trim().toLowerCase();
+    let rows = by[tab].filter(o => !sub || carOf(o) === F.car);
+    if (qq) rows = rows.filter(o => [o.num, o.customer, o.phone, o.tracking].some(x => String(x || '').toLowerCase().includes(qq)));
+    rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const subCnt = c => by[tab].filter(o => carOf(o) === c).length;
+    const subSum = c => by[tab].filter(o => carOf(o) === c).reduce((s, o) => s + codOf(o), 0);
+    const selSum = rows.filter(o => F.sel.has(o.id)).reduce((s, o) => s + codOf(o), 0);
+    const act = o => tab === 'new' ? `<button class="btn sm pri" data-fship="${esc(o.id)}|fabrizio">اتشحن فابريزيو</button> <button class="btn sm pri" data-fship="${esc(o.id)}|power">اتشحن باور</button> <button class="btn sm danger" data-fcancel="${esc(o.id)}">إلغاء</button>`
+      : tab === 'shipped' ? `<button class="btn sm pri" data-fdel="${esc(o.id)}">✓ تم التسليم</button> <button class="btn sm" data-fret="${esc(o.id)}">↩ مرتجع</button> <button class="btn sm" data-fundo="${esc(o.id)}">رجّعه جديد</button>`
+      : tab === 'due' ? `<button class="btn sm" data-fundel="${esc(o.id)}">لسه ما اتسلّمش</button>`
+      : '';
+    const chk = tab === 'due';
+    return `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${TABS.map(([k, l]) => `<button class="btn sm ${tab === k ? 'pri' : ''}" data-ftab="${k}">${l} <b style="margin-inline-start:4px">${by[k].length}</b></button>`).join('')}
+        <span class="spacer"></span><input id="fQ" placeholder="بحث بالاسم أو الرقم أو الموبايل" value="${esc(F.q || '')}" style="min-width:220px"></div>
+      ${sub ? `<div class="row" style="gap:6px;margin-bottom:10px">${Object.entries(CAR).map(([c, l]) => `<button class="btn sm ${F.car === c ? 'pri' : ''}" data-fcar="${c}">${l} (${subCnt(c)}) · ${money(subSum(c))}</button>`).join('')}</div>` : ''}
+      ${tab === 'due' ? `<div class="card" style="margin-bottom:10px;border-color:var(--brand)"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><div><div class="small muted">مستحق من ${CAR[F.car]}</div><b style="font-size:22px">${money(subSum(F.car))}</b></div><span class="spacer"></span><span class="small muted">${F.sel.size ? `متعلّم ${F.sel.size} · ${money(selSum)}` : 'علّم على الأوردرات اللي اتحصّلت، أو دوس على طول للكل'}</span><button class="btn pri" id="fCollect">تم الاستلام من ${CAR[F.car]}</button></div></div>` : ''}
+      <div class="card"><div class="tbl-wrap"><table><thead><tr>${chk ? `<th><input type="checkbox" id="fAll"></th>` : ''}<th>الأوردر</th><th>العميل</th><th>العنوان</th><th>المنتجات</th><th class="n">الإجمالي</th><th class="n">${tab === 'new' ? 'المدفوع' : 'التحصيل'}</th>${tab === 'new' ? '<th>الحالة</th>' : '<th>الشحن</th>'}<th></th></tr></thead><tbody>
+      ${rows.map(o => `<tr>${chk ? `<td><input type="checkbox" data-fsel="${esc(o.id)}" ${F.sel.has(o.id) ? 'checked' : ''}></td>` : ''}
+        <td><b>${esc(o.num || '')}</b><div class="small muted">${esc(o.date || '')}</div></td>
+        <td>${esc(o.customer || '')}<div class="small ltr">${esc(o.phone || '')}</div></td>
+        <td class="small">${esc(o.gov || '')} — ${esc((o.address || '').slice(0, 70))}</td>
+        <td class="small">${esc(o.itemsText || unitsText(o.units) || '')}</td>
+        <td class="n">${fmt(o.total)}</td>
+        <td class="n b">${tab === 'new' ? (num(o.paid) ? fmt(o.paid) : '—') : fmt(codOf(o))}</td>
+        <td class="small">${tab === 'new' ? esc(STL[o.status] || o.status || '') : `${esc(CAR[carOf(o)] || o.courier || '')}${o.dispatch && o.dispatch.agent ? ' · ' + esc(AGENTS[o.dispatch.agent] || '') : ''}<div class="ltr">${esc(o.tracking || (o.dispatch && (o.dispatch.boulise || o.dispatch.powerRef)) || '')}</div>${o.collectedAt ? `<div class="muted">اتحصّل ${esc(o.collectedAt)}</div>` : o.deliveredAt ? `<div class="muted">اتسلّم ${esc(o.deliveredAt)}</div>` : ''}`}</td>
+        <td style="white-space:nowrap">${act(o)}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">مفيش أوردرات هنا</td></tr>`}
+      </tbody></table></div></div>`;
+  };
+
+  const now = () => Date.now();
+  const ord = id => S.orders.get(id);
+  async function upd(o, data, log) { if (!requireWrite()) return; await writeDoc('orders/' + o.id, { ...data, updatedAt: now() }, 'update'); try { audit(o.id, o.num, 'edit', log); } catch {} }
+
+  function shipModal(o, car) {
+    const cod = Math.max(0, Math.ceil(num(o.total) - num(o.paid)));
+    showModal(`<h2>${esc(o.num)} — اتشحن ${CAR[car]}</h2>
+      <div class="small muted" style="margin-bottom:8px">${esc(o.customer || '')} · الإجمالي ${money(o.total)}${num(o.paid) ? ` · مدفوع ${money(o.paid)}` : ''}</div>
+      <div class="form">
+        <label>المطلوب تحصيله من العميل<input id="shCod" type="number" step="1" value="${cod}"></label>
+        ${car === 'fabrizio' ? `<label>المندوب<select id="shAg">${Object.entries(AGENTS).map(([k, l]) => `<option value="${k}" ${/الجيزة|أكتوبر|زايد/.test((o.gov || '') + (o.address || '')) && k === 'hossam' ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>رقم البوليصة (اختياري)<input id="shRef" class="ltr"></label>`
+        : `<label>رقم شحنة باور (اختياري)<input id="shRef" class="ltr" placeholder="REF-A01-…"></label>`}
+      </div>
+      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-close>إلغاء</button><button class="btn pri" id="shGo">اتشحن</button></div>`, bg => {
+      bg.querySelector('#shGo').onclick = async () => {
+        const c = num(bg.querySelector('#shCod').value), ref = (bg.querySelector('#shRef').value || '').trim();
+        const d = { at: now(), by: opsBy(), carrier: car, cod: c, date: today(), items: o.itemsText || '' };
+        if (car === 'fabrizio') { d.agent = bg.querySelector('#shAg').value; d.boulise = ref; } else { d.powerRef = ref; d.jt = ''; }
+        closeModal();
+        await upd(o, { dispatch: d, status: 'shipped', statusLocked: true, pendingDelivery: true, opsConfirmed: true, courier: CAR[car], tracking: ref || o.tracking || '', shippedAt: now() }, `اتشحن ${CAR[car]} — تحصيل ${c}`);
+        toast(`${o.num} اتنقل لـ "اتشحن" (${CAR[car]})`);
+      };
+    });
+  }
+  function collectModal(list) {
+    const due = list.reduce((s, o) => s + codOf(o), 0);
+    showModal(`<h2>تم الاستلام من ${CAR[F.car]}</h2>
+      <div class="small muted" style="margin-bottom:8px">${list.length} أوردر · المستحق ${money(due)}</div>
+      <div class="form"><label>المبلغ اللي استلمته فعلاً<input id="clAmt" type="number" step="0.01" value="${due}"></label><label>التاريخ<input id="clDate" type="date" value="${today()}"></label></div>
+      <div class="small muted">لو المبلغ أقل من المستحق (مصاريف شحن مثلاً)، الفرق بيتكتب في الملاحظة.</div>
+      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-close>إلغاء</button><button class="btn pri" id="clGo">سجّل في الصندوق</button></div>`, bg => {
+      bg.querySelector('#clGo').onclick = async () => {
+        if (!requireWrite()) return;
+        const amt = num(bg.querySelector('#clAmt').value), d = bg.querySelector('#clDate').value || today();
+        if (!amt) { toast('اكتب المبلغ'); return; }
+        closeModal();
+        const id = 'cl-' + now().toString(36);
+        const diff = Math.round((due - amt) * 100) / 100;
+        await writeDoc('cash/' + id, { type: 'in', amount: amt, category: 'تحصيل ' + CAR[F.car], note: `تحصيل ${list.length} أوردر من ${CAR[F.car]}: ${list.map(o => o.num).join('، ')}${diff ? ` — الفرق ${fmt(diff)} (مستحق ${fmt(due)})` : ''}`, date: d, month: d.slice(0, 7), createdAt: now(), by: opsBy() });
+        const share = due ? amt / due : 1;
+        await bulkWrite(list.map(o => ({ path: 'orders/' + o.id, data: { collectedAt: d, collectedAmount: Math.round(codOf(o) * share * 100) / 100, collectCashId: id, updatedAt: now() }, mode: 'update' })));
+        F.sel.clear(); toast(`اتسجل ${money(amt)} في الصندوق`);
+      };
+    });
+  }
+  afterRender.flow = () => {
+    const q = document.getElementById('fQ'); if (q) q.oninput = e => { F.q = e.target.value; scheduleRender(); };
+    document.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { F.tab = b.dataset.ftab; F.sel.clear(); render(); });
+    document.querySelectorAll('[data-fcar]').forEach(b => b.onclick = () => { F.car = b.dataset.fcar; F.sel.clear(); render(); });
+    document.querySelectorAll('[data-fship]').forEach(b => b.onclick = () => { const [id, c] = b.dataset.fship.split('|'); const o = ord(id); if (o) shipModal(o, c); });
+    document.querySelectorAll('[data-fcancel]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fcancel); if (o && confirm(`إلغاء ${o.num}؟ (على السيستم بس، مش على شوبيفاي)`)) await upd(o, { status: 'cancelled', statusLocked: true, pendingDelivery: false }, 'اتلغى'); });
+    document.querySelectorAll('[data-fdel]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fdel); if (!o) return; const c = codOf(o); await upd(o, { status: 'delivered', statusLocked: true, pendingDelivery: false, deliveredAt: today(), closedAt: now(), ...(c === 0 ? { collectedAt: today(), collectedAmount: 0 } : {}) }, 'اتسلّم'); toast(c ? `${o.num} اتسلّم — ${money(c)} مستحق من ${CAR[carOf(o)]}` : `${o.num} اتسلّم (مدفوع كامل)`); });
+    document.querySelectorAll('[data-fret]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fret); if (o && confirm(`${o.num} رجع مرتجع؟`)) await upd(o, { status: 'returned', statusLocked: true, pendingDelivery: false, returnDate: today(), closedAt: now() }, 'مرتجع'); });
+    document.querySelectorAll('[data-fundo]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fundo); if (o && confirm(`ترجّع ${o.num} لـ "جديد" (كأنه ما اتشحنش)؟`)) await upd(o, { dispatch: null, status: 'confirmed', pendingDelivery: false, courier: '', tracking: '' }, 'اترجع جديد'); });
+    document.querySelectorAll('[data-fundel]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fundel); if (o) await upd(o, { status: 'shipped', pendingDelivery: true, deliveredAt: null, closedAt: null }, 'اترجع لـ اتشحن'); });
+    document.querySelectorAll('[data-fsel]').forEach(c => c.onchange = () => { c.checked ? F.sel.add(c.dataset.fsel) : F.sel.delete(c.dataset.fsel); scheduleRender(); });
+    const fa = document.getElementById('fAll'); if (fa) fa.onchange = e => { document.querySelectorAll('[data-fsel]').forEach(c => e.target.checked ? F.sel.add(c.dataset.fsel) : F.sel.delete(c.dataset.fsel)); scheduleRender(); };
+    const cl = document.getElementById('fCollect'); if (cl) cl.onclick = () => {
+      const list = all().filter(o => bucket(o) === 'due' && carOf(o) === F.car && (!F.sel.size || F.sel.has(o.id)));
+      if (!list.length) { toast('مفيش مستحق'); return; } collectModal(list);
+    };
+  };
+
+  // الصندوق: الرصيد الفعلي + المستحق من شركات الشحن + اللي لسه مع الشحن
+  const baseCash = viewCash;
+  viewCash = function () {
+    const html = baseCash();
+    const cut = html.indexOf('<div class="card" style="margin-top:14px"><h3>تسجيل حركة</h3>');
+    if (cut < 0) return html;
+    const bal = cashLedger().balance, A = all();
+    const due = c => A.filter(o => bucket(o) === 'due' && carOf(o) === c).reduce((s, o) => s + codOf(o), 0);
+    const out = c => A.filter(o => bucket(o) === 'shipped' && carOf(o) === c).reduce((s, o) => s + codOf(o), 0);
+    const dueT = due('fabrizio') + due('power'), outT = out('fabrizio') + out('power');
+    return `<div class="grid g3">
+      <div class="card kpi"><div class="l">رصيد الصندوق (فلوس في إيدك)</div><div class="v" style="color:${bal < 0 ? 'var(--bad)' : 'var(--brand)'}">${money(bal)}</div><div class="small muted">من حركات الصندوق المسجّلة بس</div></div>
+      <div class="card kpi" style="border-color:var(--brand)"><div class="l">مستحق من شركات الشحن (اتسلّم ولسه ما استلمتوش)</div><div class="v">${money(dueT)}</div><div class="small muted">فابريزيو ${money(due('fabrizio'))} · باور ${money(due('power'))} — <a href="#flow" data-gotodue>استلم من هنا</a></div></div>
+      <div class="card kpi"><div class="l">لسه مع الشحن (ما اتسلّمش)</div><div class="v">${money(outT)}</div><div class="small muted">فابريزيو ${money(out('fabrizio'))} · باور ${money(out('power'))}</div></div>
+    </div>` + html.slice(cut);
+  };
+  const baseCashAR = afterRender.cash;
+  afterRender.cash = function () { if (baseCashAR) baseCashAR(); const g = document.querySelector('[data-gotodue]'); if (g) g.onclick = () => { F.tab = 'due'; }; };
+
+  // القايمة: الصفحة دي أول حاجة في العمليات اليومية، وهي الصفحة الافتراضية
+  const t = setInterval(() => {
+    const ops = document.querySelector('nav.menus a[data-v="ops"]'); if (!ops) return;
+    clearInterval(t);
+    if (!document.querySelector('nav.menus a[data-v="flow"]')) { const a = ops.cloneNode(true); a.href = '#flow'; a.dataset.v = 'flow'; a.querySelector('span:last-child').textContent = 'الأوردرات — شحن وتحصيل'; ops.before(a); }
+    if (!location.hash || location.hash === '#ops' || location.hash === '#agent') location.hash = '#flow'; else if (location.hash === '#flow') route();
+  }, 200);
+})();
