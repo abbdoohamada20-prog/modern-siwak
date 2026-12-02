@@ -73,15 +73,16 @@ async function loadCore() {
 export async function syncShopify(): Promise<number> {
   await loadCore();
   const sync = (await getDoc("config", "sync")) || {};
-  const start = (C.S.settings.ops && C.S.settings.ops.start) || C.OPS.start;
+  const START = "2026-11-30T22:00:00Z"; // ١ ديسمبر بتوقيت القاهرة — اللي قبله مش بيدخل
   const since = sync.cursorUpdatedAt;
-  const q = since ? `updated_at:>'${since}'` : `created_at:>='${start}'`;
+  const q = since ? `updated_at:>'${since}' created_at:>='${START}'` : `created_at:>='${START}'`;
   let after: string | null = null, maxUpd = since || "", n = 0, pages = 0;
   do {
     const d = await gql(C.ORDER_Q, { first: 100, after, q });
     const o = d.orders;
     for (const node of o.nodes) {
       if (node.updatedAt > maxUpd) maxUpd = node.updatedAt;
+      if (node.createdAt && node.createdAt < START) continue;
       const id = "sh-" + String(node.id).split("/").pop();
       const ex = await getDoc("orders", id);
       const doc = C.mapShopifyOrder(node, ex);
