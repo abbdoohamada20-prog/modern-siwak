@@ -36,3 +36,32 @@ th{color:#737373;font-weight:500;letter-spacing:.2px}
 .ms-intro-txt h1 img{height:56px;filter:invert(1);display:block}
 .ms-intro .btn.pri{background:#fff;color:#171717;border-color:#fff}
 .navbar{background:#fff!important;border-bottom:1px solid #e5e5e5}
+/* تلميع: تابات زي منيو الموقع، أزرار أخف، جداول أنضف */
+body{background:#f7f7f7}
+.navbar a,.navbar button{letter-spacing:.1px}
+.avatar{background:#171717!important;color:#fff!important;border-radius:0!important}
+[data-ftab],[data-fcar]{background:transparent!important;border:0!important;border-bottom:2px solid transparent!important;padding:9px 12px!important;color:#737373!important;font-weight:500;font-size:13.5px}
+[data-ftab]:hover,[data-fcar]:hover{color:#171717!important;background:transparent!important}
+[data-ftab].pri,[data-fcar].pri{color:#171717!important;border-bottom-color:#171717!important}
+[data-ftab] b{display:inline-block;min-width:22px;text-align:center;background:#ededed;color:#171717;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600}
+[data-ftab].pri b{background:#171717;color:#fff}
+.row:has(> [data-ftab]){border-bottom:1px solid #e5e5e5;gap:0!important;margin-bottom:14px!important}
+.row:has(> [data-fcar]){gap:4px!important}
+#fQ{border:1px solid #dedede;padding:8px 12px;background:#fff;min-width:260px}
+table{border-collapse:collapse}
+th{font-size:12px;text-transform:uppercase;background:#fafafa}
+td{padding-top:12px!important;padding-bottom:12px!important;vertical-align:middle}
+tbody tr:hover td{background:#fafafa}
+td:first-child .small.muted{white-space:nowrap}
+td:first-child b{font-size:14px;color:#171717}
+td .btn.sm{padding:6px 11px;font-size:12.5px}
+[data-fship]{background:#fff!important;color:#171717!important;border:1px solid #171717!important}
+[data-fship]:hover{background:#171717!important;color:#fff!important}
+[data-fdel]{background:#171717!important;color:#fff!important}
+[data-fdep],[data-fsch],[data-fret],[data-fundo],[data-fundel]{background:#fff!important;border:1px solid #dedede!important;color:#3b3b3b!important}
+[data-fcancel]{background:#fff!important;border:1px solid #f0d0cd!important;color:#b42318!important}
+.card.kpi{padding:20px 22px}
+.card.kpi .l{color:#737373;font-size:12.5px;letter-spacing:.2px}
+.card.kpi .v{font-size:30px;font-weight:600}
+.top h1,#title{font-weight:600;letter-spacing:-.2px}
+.ms-strip{font-weight:500}
