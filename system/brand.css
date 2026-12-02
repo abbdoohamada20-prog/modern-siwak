@@ -1,0 +1,38 @@
+/* هوية Modern Siwak — نفس موقع modernsiwak.co: أسود/أبيض، Founders Grotesk، زوايا حادة */
+@font-face{font-family:"Founders Grotesk";src:url(https://modernsiwak.co/cdn/shop/files/FoundersGrotesk-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Founders Grotesk";src:url(https://modernsiwak.co/cdn/shop/files/FoundersGrotesk-Medium.woff2) format("woff2");font-weight:500 700;font-display:swap}
+:root{
+  --bg:#f7f7f7; --surface:#fff; --surface-2:#f3f3f3; --surface-3:#ededed; --line:#ececec; --line-2:#dedede;
+  --ink:#171717; --ink-2:#3b3b3b; --ink-3:#737373;
+  --brand:#171717; --brand-2:#000; --brand-soft:#f3f3f3; --brand-ink:#171717; --s1:#171717;
+  --accent:#b8935a; --accent-soft:#f6f0e6;
+  --radius:0px; --shadow:none; --shadow-lg:0 8px 24px rgba(0,0,0,.12);
+}
+html,body,#msLogin,button,input,select,textarea{font-family:"Founders Grotesk","IBM Plex Sans Arabic",system-ui,sans-serif}
+.btn,.card,input,select,textarea,.period,.period button,.drop,.tbl-wrap,table,.alert,.ms-login-card,.modal,.toast{border-radius:0!important}
+.btn{background:#f3f3f3;color:#171717;border:1px solid transparent}
+.btn:hover{background:#e8e8e8}
+.btn.pri{background:#171717;color:#fff;border-color:#171717}
+.btn.pri:hover{background:#000}
+.btn.danger{background:#fff;color:#b42318;border:1px solid #e5c4c1}
+.card{border-color:#e5e5e5;box-shadow:none}
+.top{background:#fff;border-bottom:1px solid #e5e5e5}
+.brandname{gap:10px}
+.brandname .mk{display:none}
+.brandname img.ms-logo{height:24px;width:auto;display:block}
+a{color:#171717}
+.card.kpi .v{color:#171717!important;letter-spacing:-.5px}
+.kpi[style*="border-color:var(--brand)"]{border-color:#171717!important}
+.pill{border-radius:999px}
+th{color:#737373;font-weight:500;letter-spacing:.2px}
+/* شريط علوي أسود زي الموقع */
+.ms-strip{background:#171717;color:#fff;text-align:center;font-size:12px;letter-spacing:.4px;padding:6px 10px}
+/* شاشة الدخول والمقدمة */
+.ms-login-card{border:1px solid #e5e5e5;box-shadow:none}
+.ms-login-logo img{height:34px;display:block;margin:0 auto}
+.ms-intro{background:#171717!important;color:#fff}
+.ms-intro-k{color:#b8935a!important}
+.ms-intro-txt p{color:#cfcfcf!important}
+.ms-intro-txt h1 img{height:56px;filter:invert(1);display:block}
+.ms-intro .btn.pri{background:#fff;color:#171717;border-color:#fff}
+.navbar{background:#fff!important;border-bottom:1px solid #e5e5e5}

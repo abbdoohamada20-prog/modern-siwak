@@ -265,6 +265,7 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line-2);border-bottom-wid
 @media (max-width:900px){.hero{grid-template-columns:1fr}.hero-3d{height:200px;order:-1}.ms-intro{grid-template-columns:1fr;align-content:center}.ms-intro-3d{height:45vh}.ms-intro-txt{text-align:center}.cmdk-btn .lbl{display:none}}
 @media (prefers-reduced-motion:reduce){#view.enter,.cmdk-bg{animation:none}.card,.ring-arc,.ms-intro{transition:none}}
 </style>
+<link rel="stylesheet" href="brand.css">
 </head>
 <body>
 <div class="app">
@@ -1056,7 +1057,7 @@ $('#syncBtn').onclick = () => syncShopify(true);
 function renderBanner() {
   const parts = [];
   if (S.loadErr) parts.push(`<div class="alert warn">${esc(S.loadErr)}</div>`);
-  if (S.canWrite === false) parts.push(`<div class="alert info">حسابك للعرض بس — بتشوف الأوردرات والصندوق من غير تعديل.</div>`);
+
   if (S.syncState) parts.push(`<div class="alert info"><div class="row"><span>${esc(S.syncState.msg)}</span><span class="spacer"></span>${S.syncState.total ? `<span class="small">${S.syncState.done}/${S.syncState.total}</span>` : ''}</div>${S.syncState.total ? `<div class="progress" style="margin-top:6px"><div style="width:${Math.round(100 * S.syncState.done / S.syncState.total)}%"></div></div>` : ''}</div>`);
   $('#banner').innerHTML = parts.join('');
 }

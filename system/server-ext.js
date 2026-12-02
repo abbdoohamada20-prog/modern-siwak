@@ -526,3 +526,17 @@
   st.textContent = `body.role-viewer #newOrderBtn,body.role-viewer #syncBtn,body.role-viewer #ccNew,body.role-viewer #ccSync{display:none!important}`;
   document.head.appendChild(st);
 })();
+
+// الهوية: لوجو الموقع في الشريط العلوي وشاشة الدخول والمقدمة
+(function () {
+  const LOGO = 'https://modernsiwak.co/cdn/shop/files/modern-siwak-logo.svg';
+  const img = h => `<img class="ms-logo" src="${LOGO}" alt="Modern Siwak" style="height:${h}px;width:auto">`;
+  const apply = () => {
+    const b = document.querySelector('.brandname'); if (b && !b.querySelector('.ms-logo')) b.innerHTML = img(24) + '<span class="small muted" style="font-weight:500">فرع مصر</span>';
+    const l = document.querySelector('.ms-login-logo'); if (l && !l.querySelector('img')) l.innerHTML = img(34);
+    const h = document.querySelector('.ms-intro-txt h1'); if (h && !h.querySelector('img')) h.innerHTML = img(56);
+    if (!document.querySelector('.ms-strip') && document.querySelector('header.navbar')) { const s = document.createElement('div'); s.className = 'ms-strip'; s.textContent = 'MODERN SIWAK — EGYPT BRANCH'; document.querySelector('header.navbar').before(s); }
+  };
+  new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true });
+  apply();
+})();
