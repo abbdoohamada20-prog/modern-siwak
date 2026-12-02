@@ -372,7 +372,18 @@
   const now = () => Date.now();
   const ord = id => S.orders.get(id);
   const local = (id, data) => { const cur = S.orders.get(id); if (cur) S.orders.set(id, { ...cur, ...data }); scheduleRender(); };
-  async function upd(o, data, log) { if (!requireWrite()) return; await writeDoc('orders/' + o.id, { ...data, updatedAt: now() }, 'update'); local(o.id, data); try { audit(o.id, o.num, 'edit', log); } catch {} }
+  // الشحن/التسليم/المرتجع بيتبعتوا لشوبيفاي زي الصفحة القديمة (تاج + ملاحظة + مدفوع عند التسليم). الإلغاء هنا على السيستم بس.
+  async function upd(o, data, log, sysOnly) { if (!requireWrite()) return; if (sysOnly) await writeDoc('orders/' + o.id, { ...data, updatedAt: now() }, 'update'); else await opsUpdate(o, data); local(o.id, data); try { audit(o.id, o.num, 'edit', log); } catch {} }
+  // أي تعديل على شوبيفاي فشل قبل كده: جرّبه تاني لوحده
+  let retried = false;
+  setInterval(async () => {
+    if (retried || !S.ready || window.MS_ME.role !== 'admin') return; retried = true;
+    for (const o of [...S.orders.values()].filter(o => Array.isArray(o.shopPushPending) && o.shopPushPending.length)) {
+      const list = o.shopPushPending.slice();
+      await writeDoc('orders/' + o.id, { shopPushPending: [] }, 'update').catch(() => {});
+      for (const w of list) await shopPush({ ...o, shopPushPending: [] }, w).catch(() => {});
+    }
+  }, 4000);
 
   function shipModal(o, car) {
     const cod = Math.max(0, Math.ceil(num(o.total) - num(o.paid)));
@@ -422,8 +433,8 @@
       <div class="small muted" style="margin-bottom:8px">${esc(o.customer || '')} طالب يتشحن يوم معيّن. الأوردر هيستنى في تاب "مجدول"، ويوم الميعاد هيظهر تنبيه فوق في الصفحة الرئيسية ويرجع لـ "جديد".</div>
       <div class="form"><label>يتشحن يوم<input id="schD" type="date" value="${esc(o.shipOn || '')}" min="${today()}"></label><label>ملاحظة (اختياري)<input id="schN" value="${esc(o.shipNote || '')}" placeholder="مثلاً: بعد المرتب / قبل السفر"></label></div>
       <div class="row" style="margin-top:12px">${o.shipOn ? '<button class="btn danger" id="schX">شيل الجدولة</button>' : ''}<span class="spacer"></span><button class="btn" data-close>إلغاء</button><button class="btn pri" id="schGo">حفظ</button></div>`, bg => {
-      bg.querySelector('#schGo').onclick = async () => { const d = bg.querySelector('#schD').value; if (!d) { toast('اختار اليوم'); return; } closeModal(); await upd(o, { shipOn: d, shipNote: bg.querySelector('#schN').value.trim() }, 'جدولة الشحن ' + d); toast(`${o.num} هيتشحن يوم ${d}`); };
-      const x = bg.querySelector('#schX'); if (x) x.onclick = async () => { closeModal(); await upd(o, { shipOn: null, shipNote: '' }, 'شيل الجدولة'); toast('اتشالت الجدولة'); };
+      bg.querySelector('#schGo').onclick = async () => { const d = bg.querySelector('#schD').value; if (!d) { toast('اختار اليوم'); return; } closeModal(); await upd(o, { shipOn: d, shipNote: bg.querySelector('#schN').value.trim() }, 'جدولة الشحن ' + d, true); toast(`${o.num} هيتشحن يوم ${d}`); };
+      const x = bg.querySelector('#schX'); if (x) x.onclick = async () => { closeModal(); await upd(o, { shipOn: null, shipNote: '' }, 'شيل الجدولة', true); toast('اتشالت الجدولة'); };
     });
   }
   afterRender.flow = () => {
@@ -431,11 +442,11 @@
     document.querySelectorAll('[data-ftab]').forEach(b => b.onclick = () => { F.tab = b.dataset.ftab; F.sel.clear(); render(); });
     document.querySelectorAll('[data-fcar]').forEach(b => b.onclick = () => { F.car = b.dataset.fcar; F.sel.clear(); render(); });
     document.querySelectorAll('[data-fship]').forEach(b => b.onclick = () => { const [id, c] = b.dataset.fship.split('|'); const o = ord(id); if (o) shipModal(o, c); });
-    document.querySelectorAll('[data-fcancel]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fcancel); if (o && confirm(`إلغاء ${o.num}؟ (على السيستم بس، مش على شوبيفاي)`)) await upd(o, { status: 'cancelled', statusLocked: true, pendingDelivery: false }, 'اتلغى'); });
+    document.querySelectorAll('[data-fcancel]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fcancel); if (o && confirm(`إلغاء ${o.num}؟ (على السيستم بس، مش على شوبيفاي)`)) await upd(o, { status: 'cancelled', statusLocked: true, pendingDelivery: false }, 'اتلغى', true); });
     document.querySelectorAll('[data-fdel]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fdel); if (!o) return; const c = codOf(o); await upd(o, { status: 'delivered', statusLocked: true, pendingDelivery: false, deliveredAt: today(), closedAt: now(), ...(c === 0 ? { collectedAt: today(), collectedAmount: 0 } : {}) }, 'اتسلّم'); toast(c ? `${o.num} اتسلّم — ${money(c)} مستحق من ${CAR[carOf(o)]}` : `${o.num} اتسلّم (مدفوع كامل)`); });
     document.querySelectorAll('[data-fret]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fret); if (o && confirm(`${o.num} رجع مرتجع؟`)) await upd(o, { status: 'returned', statusLocked: true, pendingDelivery: false, returnDate: today(), closedAt: now() }, 'مرتجع'); });
-    document.querySelectorAll('[data-fundo]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fundo); if (o && confirm(`ترجّع ${o.num} لـ "جديد" (كأنه ما اتشحنش)؟`)) await upd(o, { dispatch: null, status: 'confirmed', pendingDelivery: false, courier: '', tracking: '' }, 'اترجع جديد'); });
-    document.querySelectorAll('[data-fundel]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fundel); if (o) await upd(o, { status: 'shipped', pendingDelivery: true, deliveredAt: null, closedAt: null }, 'اترجع لـ اتشحن'); });
+    document.querySelectorAll('[data-fundo]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fundo); if (o && confirm(`ترجّع ${o.num} لـ "جديد" (كأنه ما اتشحنش)؟`)) await upd(o, { dispatch: null, status: 'confirmed', pendingDelivery: false, courier: '', tracking: '' }, 'اترجع جديد', true); });
+    document.querySelectorAll('[data-fundel]').forEach(b => b.onclick = async () => { const o = ord(b.dataset.fundel); if (o) await upd(o, { status: 'shipped', pendingDelivery: true, deliveredAt: null, closedAt: null }, 'اترجع لـ اتشحن', true); });
     document.querySelectorAll('[data-fsch]').forEach(b => b.onclick = () => { const o = ord(b.dataset.fsch); if (o) schedModal(o); });
     document.querySelectorAll('[data-fgo]').forEach(a => a.onclick = () => { F.tab = 'new'; F.q = a.dataset.fgo; });
     document.querySelectorAll('[data-fsel]').forEach(c => c.onchange = () => { c.checked ? F.sel.add(c.dataset.fsel) : F.sel.delete(c.dataset.fsel); scheduleRender(); });
