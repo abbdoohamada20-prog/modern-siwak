@@ -1056,7 +1056,7 @@ $('#syncBtn').onclick = () => syncShopify(true);
 function renderBanner() {
   const parts = [];
   if (S.loadErr) parts.push(`<div class="alert warn">${esc(S.loadErr)}</div>`);
-  if (S.canWrite === false) parts.push(`<div class="alert info">صلاحيتك على الصفحة "عرض فقط". لتسجيل أوردرات ومصروفات اطلب من المالك صلاحية Contributor أو أعلى.</div>`);
+  if (S.canWrite === false) parts.push(`<div class="alert info">حسابك للعرض بس — بتشوف الأوردرات والصندوق من غير تعديل.</div>`);
   if (S.syncState) parts.push(`<div class="alert info"><div class="row"><span>${esc(S.syncState.msg)}</span><span class="spacer"></span>${S.syncState.total ? `<span class="small">${S.syncState.done}/${S.syncState.total}</span>` : ''}</div>${S.syncState.total ? `<div class="progress" style="margin-top:6px"><div style="width:${Math.round(100 * S.syncState.done / S.syncState.total)}%"></div></div>` : ''}</div>`);
   $('#banner').innerHTML = parts.join('');
 }

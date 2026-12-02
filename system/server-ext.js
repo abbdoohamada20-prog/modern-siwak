@@ -343,19 +343,20 @@
     const subCnt = c => by[tab].filter(o => carOf(o) === c).length;
     const subSum = c => by[tab].filter(o => carOf(o) === c).reduce((s, o) => s + codOf(o), 0);
     const selSum = rows.filter(o => F.sel.has(o.id)).reduce((s, o) => s + codOf(o), 0);
+    const RO = window.MS_ME.role === 'viewer';
     const schBtn = o => `<button class="btn sm" data-fsch="${esc(o.id)}">📅 ${o.shipOn ? 'غيّر الميعاد' : 'جدولة'}</button>`;
-    const act = o => tab === 'online' ? `<span class="pill">${BL[bucket(o)]}</span>` : (tab === 'new' || tab === 'scheduled') ? schBtn(o) + ' ' +  `<button class="btn sm pri" data-fship="${esc(o.id)}|fabrizio">اتشحن فابريزيو</button> <button class="btn sm pri" data-fship="${esc(o.id)}|power">اتشحن باور</button> <button class="btn sm danger" data-fcancel="${esc(o.id)}">إلغاء</button>`
+    const act = o => RO ? (tab === 'online' ? `<span class="pill">${BL[bucket(o)]}</span>` : '') : tab === 'online' ? `<span class="pill">${BL[bucket(o)]}</span>` : (tab === 'new' || tab === 'scheduled') ? schBtn(o) + ' ' +  `<button class="btn sm pri" data-fship="${esc(o.id)}|fabrizio">اتشحن فابريزيو</button> <button class="btn sm pri" data-fship="${esc(o.id)}|power">اتشحن باور</button> <button class="btn sm danger" data-fcancel="${esc(o.id)}">إلغاء</button>`
       : tab === 'shipped' ? `<button class="btn sm pri" data-fdel="${esc(o.id)}">✓ تم التسليم</button> <button class="btn sm" data-fret="${esc(o.id)}">↩ مرتجع</button> <button class="btn sm" data-fundo="${esc(o.id)}">رجّعه جديد</button>`
       : tab === 'due' ? `<button class="btn sm" data-fundel="${esc(o.id)}">لسه ما اتسلّمش</button>`
       : '';
-    const chk = tab === 'due';
+    const chk = tab === 'due' && !RO;
     const dueToday = by.new.filter(o => o.shipOn && o.shipOn <= today()).sort((a, b) => a.shipOn.localeCompare(b.shipOn));
     const banner = dueToday.length ? `<div class="card" style="margin-bottom:12px;border:2px solid var(--warn);background:#fff8e6"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><b style="font-size:16px">📅 النهارده ميعاد شحن ${dueToday.length} أوردر مجدول</b><span>${dueToday.map(o => `<a href="#flow" data-fgo="${esc(o.num)}" style="margin-inline-end:8px;${o.shipOn < today() ? 'color:var(--bad);font-weight:700' : ''}">${esc(o.num)} ${esc(o.customer || '')}${o.shipOn < today() ? ' (متأخر من ' + esc(o.shipOn) + ')' : ''}</a>`).join('')}</span></div></div>` : '';
     return banner + `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${TABS.map(([k, l]) => `<button class="btn sm ${tab === k ? 'pri' : ''}" data-ftab="${k}">${l} <b style="margin-inline-start:4px">${by[k].length}</b></button>`).join('')}
         <span class="spacer"></span><input id="fQ" placeholder="بحث بالاسم أو الرقم أو الموبايل" value="${esc(F.q || '')}" style="min-width:220px"></div>
       ${sub ? `<div class="row" style="gap:6px;margin-bottom:10px">${Object.entries(CAR).filter(([c]) => c !== 'other' || subCnt(c)).map(([c, l]) => `<button class="btn sm ${F.car === c ? 'pri' : ''}" data-fcar="${c}">${l} (${subCnt(c)}) · ${money(subSum(c))}</button>`).join('')}</div>` : ''}
       ${tab === 'online' ? `<div class="card" style="margin-bottom:10px"><div class="small muted">أوردرات اتدفعت كامل أونلاين على شوبيفاي (باي موب). بتتشحن عادي من تاب "جديد" بتحصيل صفر، وفلوسها بتروح السعودية مباشرة — <b>مش بتدخل صندوق فرع مصر</b>.</div><b style="font-size:20px">${money(by.online.reduce((t, o) => t + num(o.total), 0))}</b> <span class="small muted">إجمالي ${by.online.length} أوردر</span></div>` : ''}
-      ${tab === 'due' ? `<div class="card" style="margin-bottom:10px;border-color:var(--brand)"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><div><div class="small muted">مستحق من ${CAR[F.car]}</div><b style="font-size:22px">${money(subSum(F.car))}</b></div><span class="spacer"></span><span class="small muted">${F.sel.size ? `متعلّم ${F.sel.size} · ${money(selSum)}` : 'علّم على الأوردرات اللي اتحصّلت، أو دوس على طول للكل'}</span><button class="btn pri" id="fCollect">تم الاستلام من ${CAR[F.car]}</button></div></div>` : ''}
+      ${tab === 'due' ? `<div class="card" style="margin-bottom:10px;border-color:var(--brand)"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><div><div class="small muted">مستحق من ${CAR[F.car]}</div><b style="font-size:22px">${money(subSum(F.car))}</b></div><span class="spacer"></span><span class="small muted">${RO ? '' : F.sel.size ? `متعلّم ${F.sel.size} · ${money(selSum)}` : 'علّم على الأوردرات اللي اتحصّلت، أو دوس على طول للكل'}</span>${RO ? '' : `<button class="btn pri" id="fCollect">تم الاستلام من ${CAR[F.car]}</button>`}</div></div>` : ''}
       <div class="card"><div class="tbl-wrap"><table><thead><tr>${chk ? `<th><input type="checkbox" id="fAll"></th>` : ''}<th>الأوردر</th><th>العميل</th><th>العنوان</th><th>المنتجات</th><th class="n">الإجمالي</th><th class="n">${tab === 'new' || tab === 'online' ? 'المدفوع' : 'التحصيل'}</th>${tab === 'new' ? '<th>الحالة</th>' : '<th>الشحن</th>'}<th></th></tr></thead><tbody>
       ${rows.map(o => `<tr>${chk ? `<td><input type="checkbox" data-fsel="${esc(o.id)}" ${F.sel.has(o.id) ? 'checked' : ''}></td>` : ''}
         <td><b>${esc(o.num || '')}</b><div class="small muted">${esc(o.date || '')}</div>${o.shipOn && !o.dispatch ? `<div class="small b" style="color:${o.shipOn < today() ? 'var(--bad)' : o.shipOn === today() ? 'var(--warn)' : 'var(--brand)'}">📅 يتشحن ${esc(o.shipOn)}${o.shipNote ? ' — ' + esc(o.shipNote) : ''}</div>` : ''}</td>
@@ -463,6 +464,8 @@
     const html = baseCash();
     const cut = html.indexOf('<div class="card" style="margin-top:14px"><h3>تسجيل حركة</h3>');
     if (cut < 0) return html;
+    let rest = html.slice(cut);
+    if (window.MS_ME.role === 'viewer') { const k = rest.indexOf('<div class="card" style="margin-top:14px"><h3>كشف حساب الصندوق</h3>'); if (k > 0) rest = rest.slice(k); rest = rest.replace(/<button[^>]*data-del[^>]*>[\s\S]*?<\/button>/g, ''); }
     const bal = cashLedger().balance, A = all();
     const due = c => A.filter(o => bucket(o) === 'due' && carOf(o) === c).reduce((s, o) => s + codOf(o), 0);
     const out = c => A.filter(o => bucket(o) === 'shipped' && carOf(o) === c).reduce((s, o) => s + codOf(o), 0);
@@ -471,10 +474,10 @@
       <div class="card kpi"><div class="l">رصيد الصندوق (فلوس في إيدك)</div><div class="v" style="color:${bal < 0 ? 'var(--bad)' : 'var(--brand)'}">${money(bal)}</div><div class="small muted">من حركات الصندوق المسجّلة بس · مدفوع أونلاين راح السعودية ${money(A.filter(o => isOnline(o) && o.status !== 'cancelled').reduce((t, o) => t + num(o.total), 0))} (مش محسوب هنا)</div></div>
       <div class="card kpi" style="border-color:var(--brand)"><div class="l">مستحق من شركات الشحن (اتسلّم ولسه ما استلمتوش)</div><div class="v">${money(dueT)}</div><div class="small muted">فابريزيو ${money(due('fabrizio'))} · باور ${money(due('power'))} — <a href="#flow" data-gotodue>استلم من هنا</a></div></div>
       <div class="card kpi"><div class="l">لسه مع الشحن (ما اتسلّمش)</div><div class="v">${money(outT)}</div><div class="small muted">فابريزيو ${money(out('fabrizio'))} · باور ${money(out('power'))}</div></div>
-    </div>` + html.slice(cut);
+    </div>` + rest;
   };
   const baseCashAR = afterRender.cash;
-  afterRender.cash = function () { if (baseCashAR) baseCashAR(); const g = document.querySelector('[data-gotodue]'); if (g) g.onclick = () => { F.tab = 'due'; }; };
+  afterRender.cash = function () { if (baseCashAR) try { baseCashAR(); } catch (e) {} const g = document.querySelector('[data-gotodue]'); if (g) g.onclick = () => { F.tab = 'due'; }; };
 
   // القايمة: الصفحة دي أول حاجة في العمليات اليومية، وهي الصفحة الافتراضية
   const t = setInterval(() => {
@@ -483,4 +486,10 @@
     if (!document.querySelector('nav.menus a[data-v="flow"]')) { const a = ops.cloneNode(true); a.href = '#flow'; a.dataset.v = 'flow'; a.querySelector('span:last-child').textContent = 'الأوردرات — شحن وتحصيل'; ops.before(a); }
     if (!location.hash || location.hash === '#ops' || location.hash === '#agent') location.hash = '#flow'; else if (location.hash === '#flow') route();
   }, 200);
+})();
+
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `body.role-viewer #newOrderBtn,body.role-viewer #syncBtn,body.role-viewer #ccNew,body.role-viewer #ccSync{display:none!important}`;
+  document.head.appendChild(st);
 })();
