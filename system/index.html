@@ -2047,7 +2047,7 @@ async function syncShopify(manual) {
   if (syncing) return; if (!S.db) { toast('قاعدة البيانات غير متاحة'); return; }
   if (!requireWrite()) return;
   if (!S.mcp) { toast('ربط شوبيفاي غير متاح في هذا العرض — افتح الصفحة من claude.ai وفعّل موصل Shopify'); return; }
-  const hasLegacy = [...S.orders.values()].some(o => o.origin === 'import');
+  const hasLegacy = true; // نسخة السيرفر: بتبدأ من ١ ديسمبر، مفيش شيت قديم
   if (!S.sync.lastSyncAt && !hasLegacy && manual !== 'force') {
     showModal(`<h2>استورد الشيت الأول</h2><p>الشيت القديم هو الأساس. لو سحبت أوردرات شوبيفاي قبل استيراده، الأوردرات اللي متسجلة في الاتنين هتتكرر.</p><p class="muted small">بعد الاستيراد، المزامنة بتضيف بس أوردرات شوبيفاي اللي مش موجودة في الشيت، واللي موجودة بتتربط بسطرها في الشيت وتاخد مصدرها (إعلان ميتا، سوشيال…).</p><div class="row" style="margin-top:14px"><button class="btn" id="forceSync">سحب على أي حال</button><span class="spacer"></span><button class="btn" data-close>إلغاء</button><button class="btn pri" id="goImport">روح لصفحة الاستيراد</button></div>`, bg => {
       $('#goImport', bg).onclick = () => { closeModal(); location.hash = '#import'; };
@@ -2060,7 +2060,8 @@ async function syncShopify(manual) {
   S.syncState = { msg: since ? 'جاري سحب الأوردرات الجديدة والمعدلة من شوبيفاي…' : 'أول مزامنة: جاري سحب كل أوردرات شوبيفاي…', done: 0, total: 0 }; renderBanner();
   try {
     let after = null, maxUpd = since || '', all = [], pages = 0;
-    const q = since ? `updated_at:>'${since}'` : `created_at:>='${opsSettings().start}'`;
+    const START = '2026-11-30T22:00:00Z'; // ١ ديسمبر ١٢ بالليل بتوقيت القاهرة
+    const q = since ? `updated_at:>'${since}' created_at:>='${START}'` : `created_at:>='${START}'`;
     do {
       const res = await S.mcp.callTool('Shopify', 'graphql_query', { query: ORDER_Q, variables: { first: 100, after, q }, first: 100, ...(after ? { after } : {}) });
       const data = extractPayload(res);
@@ -2073,6 +2074,7 @@ async function syncShopify(manual) {
     const idx = buildLegacyIndex(S.orders.values());
     for (const n of all) {
       if (n.updatedAt > maxUpd) maxUpd = n.updatedAt;
+      if (n.createdAt && n.createdAt < START) continue; // قبل ديسمبر: مش بيتضاف
       const id = 'sh-' + String(n.id).split('/').pop();
       const ex = S.orders.get(id);
       if (!ex) {
