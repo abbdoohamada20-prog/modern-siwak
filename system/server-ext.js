@@ -558,3 +558,19 @@
     v.querySelectorAll('a[href="#alerts"],a[href="#health"]').forEach(a => a.replaceWith(document.createTextNode(a.textContent)));
   };
 })();
+
+// حساب العرض: شيل أي فورم تسجيل أو زرار مسح من أي صفحة
+(function () {
+  const baseR = render;
+  render = function () {
+    const r = baseR.apply(this, arguments);
+    if (window.MS_ME.role === 'viewer') {
+      const v = document.getElementById('view');
+      if (v) {
+        v.querySelectorAll('.card').forEach(c => { const h = c.querySelector('h3'); if (h && /^\s*تسجيل/.test(h.textContent)) c.remove(); });
+        v.querySelectorAll('[data-del],[data-edit],.btn.danger').forEach(b => b.remove());
+      }
+    }
+    return r;
+  };
+})();
