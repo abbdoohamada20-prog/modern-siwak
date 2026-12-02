@@ -9,7 +9,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="shim.js?v=1796219988"></script>
+<script src="shim.js?v=1796220061"></script>
 <style>
 #msLogin{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg,#f6f5f1);font-family:'IBM Plex Sans Arabic',system-ui,sans-serif}
 .ms-login-card{width:min(360px,92vw);background:#fff;border:1px solid #e5e3dc;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 40px rgba(0,0,0,.06)}
@@ -265,7 +265,7 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line-2);border-bottom-wid
 @media (max-width:900px){.hero{grid-template-columns:1fr}.hero-3d{height:200px;order:-1}.ms-intro{grid-template-columns:1fr;align-content:center}.ms-intro-3d{height:45vh}.ms-intro-txt{text-align:center}.cmdk-btn .lbl{display:none}}
 @media (prefers-reduced-motion:reduce){#view.enter,.cmdk-bg{animation:none}.card,.ring-arc,.ms-intro{transition:none}}
 </style>
-<link rel="stylesheet" href="brand.css?v=1796219988">
+<link rel="stylesheet" href="brand.css?v=1796220061">
 </head>
 <body>
 <div class="app">
@@ -284,13 +284,13 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line-2);border-bottom-wid
         <a href="#close" data-v="close" data-grp="العمليات اليومية"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></span><span>تقرير قفل الشهر</span></a>
         <a href="#audit" data-v="audit" data-grp="العمليات اليومية"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>سجل التغييرات</span></a>
       </div></div>
-      <div class="menu" data-grp="القيادة"><button type="button">القيادة</button><div class="drop">
-        <a href="#command" data-v="command" data-grp="القيادة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span><span>مركز القيادة</span></a>
-        <a href="#alerts" data-v="alerts" data-grp="القيادة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></span><span>التنبيهات</span></a>
-        <a href="#health" data-v="health" data-grp="القيادة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span>صحة البزنس</span></a>
-        <a href="#cod" data-v="cod" data-grp="القيادة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span><span>تحصيل الكاش (COD)</span></a>
-        <a href="#bundles" data-v="bundles" data-grp="القيادة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg></span><span>الباكدجات ومكوناتها</span></a>
-        <a href="#ai" data-v="ai" data-grp="القيادة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span>المساعد الذكي</span></a>
+      <div class="menu" data-grp="نظرة عامة"><button type="button">نظرة عامة</button><div class="drop">
+        <a href="#command" data-v="command" data-grp="نظرة عامة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span><span>الرئيسية</span></a>
+        <a href="#alerts" data-v="alerts" data-grp="نظرة عامة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></span><span>التنبيهات</span></a>
+        <a href="#health" data-v="health" data-grp="نظرة عامة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span>صحة البزنس</span></a>
+        <a href="#cod" data-v="cod" data-grp="نظرة عامة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span><span>تحصيل الكاش (COD)</span></a>
+        <a href="#bundles" data-v="bundles" data-grp="نظرة عامة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg></span><span>الباكدجات ومكوناتها</span></a>
+        <a href="#ai" data-v="ai" data-grp="نظرة عامة"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><span>المساعد الذكي</span></a>
       </div></div>
       <div class="menu" data-grp="التشغيل"><button type="button">التشغيل</button><div class="drop">
         <a href="#dashboard" data-v="dashboard" data-grp="التشغيل"><span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span>لوحة التحكم</span></a>
@@ -1027,7 +1027,7 @@ async function boot() {
 }
 
 // ======================= routing & chrome =======================
-const TITLES = { command: 'مركز القيادة', alerts: 'التنبيهات', health: 'صحة البزنس', cod: 'تحصيل الكاش عند شركات الشحن (COD)', bundles: 'الباكدجات ومكوناتها (BOM)', ai: 'المساعد الذكي', pending: 'مستني التوصيل — مش محسوب في الفلوس', cash: 'الصندوق — رصيد الفلوس', reconcile: 'مطابقة: شوبيفاي × شركة الشحن × الشيت', shipping: 'الشحن — مزامنة Power Express', dashboard: 'لوحة التحكم', orders: 'الأوردرات', customers: 'العملاء', expenses: 'المصروفات', pnl: 'الأرباح والخسائر', marketing: 'الهدايا والمؤثرين', channels: 'مصادر الأوردرات', products: 'المنتجات والمكونات', import: 'استيراد الشيت القديم', settings: 'الإعدادات' };
+const TITLES = { command: 'الرئيسية', alerts: 'التنبيهات', health: 'صحة البزنس', cod: 'تحصيل الكاش عند شركات الشحن (COD)', bundles: 'الباكدجات ومكوناتها (BOM)', ai: 'المساعد الذكي', pending: 'مستني التوصيل — مش محسوب في الفلوس', cash: 'الصندوق — رصيد الفلوس', reconcile: 'مطابقة: شوبيفاي × شركة الشحن × الشيت', shipping: 'الشحن — مزامنة Power Express', dashboard: 'لوحة التحكم', orders: 'الأوردرات', customers: 'العملاء', expenses: 'المصروفات', pnl: 'الأرباح والخسائر', marketing: 'الهدايا والمؤثرين', channels: 'مصادر الأوردرات', products: 'المنتجات والمكونات', import: 'استيراد الشيت القديم', settings: 'الإعدادات' };
 function route() {
   const v = (location.hash || '#ops').slice(1);
   S.view = TITLES[v] || v === 'harvest' ? v : 'command';
@@ -3520,6 +3520,6 @@ Object.assign(TITLES, { audit: 'سجل التغييرات', returns: 'المرت
 
 boot();
 </script>
-<script src="server-ext.js?v=1796219988"></script>
+<script src="server-ext.js?v=1796220061"></script>
 </body>
 </html>
