@@ -527,16 +527,21 @@
   document.head.appendChild(st);
 })();
 
-// الهوية: لوجو الموقع في الشريط العلوي وشاشة الدخول والمقدمة
+// الهوية: لوجو الموقع في الشريط العلوي وشاشة الدخول والمقدمة (بيتجاب من موقع شوبيفاي ويتلوّن حسب المكان)
 (function () {
   const LOGO = 'https://modernsiwak.co/cdn/shop/files/modern-siwak-logo.svg';
-  const img = h => `<img class="ms-logo" src="${LOGO}" alt="Modern Siwak" style="height:${h}px;width:auto">`;
-  const apply = () => {
-    const b = document.querySelector('.brandname'); if (b && !b.querySelector('.ms-logo')) b.innerHTML = img(24) + '<span class="small muted" style="font-weight:500">فرع مصر</span>';
-    const l = document.querySelector('.ms-login-logo'); if (l && !l.querySelector('img')) l.innerHTML = img(34);
-    const h = document.querySelector('.ms-intro-txt h1'); if (h && !h.querySelector('img')) h.innerHTML = img(56);
+  let svg = '';
+  fetch(LOGO).then(r => r.text()).then(t => {
+    svg = t.replace(/<\?xml[^>]*>/, '').replace(/fill="(?!none)[^"]*"/g, 'fill="currentColor"').replace(/fill:\s*#[0-9a-fA-F]{3,6}/g, 'fill:currentColor').replace(/<svg/, '<svg class="ms-logo-svg"');
+    document.querySelectorAll('[data-mslogo]').forEach(e => e.removeAttribute('data-mslogo')); apply();
+  }).catch(() => {});
+  const put = (el, h, color) => { if (!el || el.dataset.mslogo || !svg) return; el.dataset.mslogo = '1'; el.innerHTML = `<span class="ms-logo-wrap" style="display:inline-block;height:${h}px;color:${color};line-height:0">${svg.replace('<svg', `<svg style="height:${h}px;width:auto"`)}</span>` + (el.classList.contains('brandname') ? '<span class="small muted" style="font-weight:500">فرع مصر</span>' : ''); };
+  function apply() {
+    put(document.querySelector('.brandname'), 24, '#171717');
+    put(document.querySelector('.ms-login-logo'), 36, '#171717');
+    put(document.querySelector('.ms-intro-txt h1'), 60, '#ffffff');
     if (!document.querySelector('.ms-strip') && document.querySelector('header.navbar')) { const s = document.createElement('div'); s.className = 'ms-strip'; s.textContent = 'MODERN SIWAK — EGYPT BRANCH'; document.querySelector('header.navbar').before(s); }
-  };
+  }
   new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true });
   apply();
 })();
