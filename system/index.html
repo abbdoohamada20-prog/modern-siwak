@@ -2036,7 +2036,7 @@ function mapShopifyOrder(n, existing) {
     source: existing && existing.sourceLocked ? existing.source : cls.source, campaign: existing && existing.sourceLocked ? existing.campaign : (cls.campaign || ''),
     shopifyUpdatedAt: n.updatedAt, updatedAt: Date.now(),
   };
-  if (existing) for (const k of ['collectedAt', 'collectedAmount', 'collectCashId', 'courier', 'tracking', 'notes', 'returnReason', 'statusLocked', 'sourceLocked', 'opsConfirmed', 'confirmedAt', 'confirmedBy', 'depositNeeded', 'deposit', 'dispatch', 'sheetDone', 'shopifyTodo', 'opsNote', 'shopNote', 'shopPushErr', 'shopPushPending', 'pendingDelivery', 'deliveredAt', 'returnDate', 'closedAt']) if (existing[k] != null) doc[k] = existing[k];
+  if (existing) for (const k of ['shipOn', 'shipNote', 'collectedAt', 'collectedAmount', 'collectCashId', 'courier', 'tracking', 'notes', 'returnReason', 'statusLocked', 'sourceLocked', 'opsConfirmed', 'confirmedAt', 'confirmedBy', 'depositNeeded', 'deposit', 'dispatch', 'sheetDone', 'shopifyTodo', 'opsNote', 'shopNote', 'shopPushErr', 'shopPushPending', 'pendingDelivery', 'deliveredAt', 'returnDate', 'closedAt']) if (existing[k] != null) doc[k] = existing[k];
   if (n.note && !(existing && existing.notes)) doc.notes = n.note;
   if (existing && existing.deposit) { doc.paid = num(existing.deposit.amount); doc.remaining = Math.max(0, total - doc.paid); }
   if (existing && existing.dispatch && !['cancelled'].includes(shopStatus) && STATUS_RANK[doc.status] < STATUS_RANK.shipped) doc.status = existing.status;
