@@ -312,10 +312,10 @@
  * ===================================================================== */
 (function () {
   const START = '2026-12-01';
-  const CAR = { fabrizio: 'فابريزيو', power: 'باور' };
+  const CAR = { fabrizio: 'فابريزيو', power: 'باور', other: 'غير محدد (اتشحن على شوبيفاي)' };
   const AGENTS = { hossam: 'حسام', new: 'نيو' };
   const F = S.flow = S.flow || { tab: 'new', car: 'fabrizio', q: '', sel: new Set() };
-  const carOf = o => (o.dispatch && o.dispatch.carrier) || (/فابريزيو/.test(o.courier || '') ? 'fabrizio' : /باور|power/i.test(o.courier || '') ? 'power' : '');
+  const carOf = o => (o.dispatch && o.dispatch.carrier) || (/فابريزيو|fabrizio/i.test((o.courier || '') + ' ' + (o.shopifyTags || '')) ? 'fabrizio' : /باور|power/i.test(o.courier || '') ? 'power' : 'other');
   const codOf = o => num(o.dispatch && o.dispatch.cod != null ? o.dispatch.cod : Math.max(0, Math.ceil(num(o.total) - num(o.paid))));
   const all = () => [...S.orders.values()].filter(o => (o.date || '') >= START);
   const bucket = o => {
@@ -353,7 +353,7 @@
     const banner = dueToday.length ? `<div class="card" style="margin-bottom:12px;border:2px solid var(--warn);background:#fff8e6"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><b style="font-size:16px">📅 النهارده ميعاد شحن ${dueToday.length} أوردر مجدول</b><span>${dueToday.map(o => `<a href="#flow" data-fgo="${esc(o.num)}" style="margin-inline-end:8px;${o.shipOn < today() ? 'color:var(--bad);font-weight:700' : ''}">${esc(o.num)} ${esc(o.customer || '')}${o.shipOn < today() ? ' (متأخر من ' + esc(o.shipOn) + ')' : ''}</a>`).join('')}</span></div></div>` : '';
     return banner + `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${TABS.map(([k, l]) => `<button class="btn sm ${tab === k ? 'pri' : ''}" data-ftab="${k}">${l} <b style="margin-inline-start:4px">${by[k].length}</b></button>`).join('')}
         <span class="spacer"></span><input id="fQ" placeholder="بحث بالاسم أو الرقم أو الموبايل" value="${esc(F.q || '')}" style="min-width:220px"></div>
-      ${sub ? `<div class="row" style="gap:6px;margin-bottom:10px">${Object.entries(CAR).map(([c, l]) => `<button class="btn sm ${F.car === c ? 'pri' : ''}" data-fcar="${c}">${l} (${subCnt(c)}) · ${money(subSum(c))}</button>`).join('')}</div>` : ''}
+      ${sub ? `<div class="row" style="gap:6px;margin-bottom:10px">${Object.entries(CAR).filter(([c]) => c !== 'other' || subCnt(c)).map(([c, l]) => `<button class="btn sm ${F.car === c ? 'pri' : ''}" data-fcar="${c}">${l} (${subCnt(c)}) · ${money(subSum(c))}</button>`).join('')}</div>` : ''}
       ${tab === 'online' ? `<div class="card" style="margin-bottom:10px"><div class="small muted">أوردرات اتدفعت كامل أونلاين على شوبيفاي (باي موب). بتتشحن عادي من تاب "جديد" بتحصيل صفر، وفلوسها بتروح السعودية مباشرة — <b>مش بتدخل صندوق فرع مصر</b>.</div><b style="font-size:20px">${money(by.online.reduce((t, o) => t + num(o.total), 0))}</b> <span class="small muted">إجمالي ${by.online.length} أوردر</span></div>` : ''}
       ${tab === 'due' ? `<div class="card" style="margin-bottom:10px;border-color:var(--brand)"><div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><div><div class="small muted">مستحق من ${CAR[F.car]}</div><b style="font-size:22px">${money(subSum(F.car))}</b></div><span class="spacer"></span><span class="small muted">${F.sel.size ? `متعلّم ${F.sel.size} · ${money(selSum)}` : 'علّم على الأوردرات اللي اتحصّلت، أو دوس على طول للكل'}</span><button class="btn pri" id="fCollect">تم الاستلام من ${CAR[F.car]}</button></div></div>` : ''}
       <div class="card"><div class="tbl-wrap"><table><thead><tr>${chk ? `<th><input type="checkbox" id="fAll"></th>` : ''}<th>الأوردر</th><th>العميل</th><th>العنوان</th><th>المنتجات</th><th class="n">الإجمالي</th><th class="n">${tab === 'new' || tab === 'online' ? 'المدفوع' : 'التحصيل'}</th>${tab === 'new' ? '<th>الحالة</th>' : '<th>الشحن</th>'}<th></th></tr></thead><tbody>

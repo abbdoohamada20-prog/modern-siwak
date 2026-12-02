@@ -2774,7 +2774,7 @@ function opsStage(o) {
   if (o.status === 'returned') return 'returned';
   if (o.dispatch) return 'out';
   if (o.shopifyStatus === 'shipped' || o.status === 'shipped') return 'out';
-  if (!o.opsConfirmed) return 'confirm';
+  if (!o.opsConfirmed && !['confirmed', 'ready'].includes(o.status)) return 'confirm'; // متأكد على شوبيفاي = متأكد هنا
   if (o.depositNeeded && !depositOf(o)) return 'deposit';
   return 'ready';
 }
