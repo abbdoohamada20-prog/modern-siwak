@@ -819,7 +819,7 @@ async function boot(){
     show('admin');note('');await loadAdmin();courierOpts();resetForm(false);route();
     pollT=setInterval(async()=>{if(document.hidden)return;try{await loadAdmin();render()}catch(e){}},25000);
   }else{
-    show('courier');await loadCourier();renderCourier();
+    show('courier');$('#cList').innerHTML='<div class="card empty">جاري تحميل الأوردرات…</div>';try{await loadCourier()}catch(e){console.error(e);toast('مقدرتش أحمّل الأوردرات — دوس تحديث')}renderCourier();
     pollT=setInterval(async()=>{if(document.hidden||cBusy)return;try{await loadCourier();renderCourier()}catch(e){}},30000);
   }
 }
