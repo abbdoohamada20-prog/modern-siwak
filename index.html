@@ -819,13 +819,13 @@ async function boot(){
     show('admin');note('');await loadAdmin();courierOpts();resetForm(false);route();
     pollT=setInterval(async()=>{if(document.hidden)return;try{await loadAdmin();render()}catch(e){}},25000);
   }else{
-    show('courier');$('#cList').innerHTML='<div class="card empty">جاري تحميل الأوردرات…</div>';try{await loadCourier()}catch(e){console.error(e);toast('مقدرتش أحمّل الأوردرات — دوس تحديث')}renderCourier();
+    show('courier');$('#cList').innerHTML='<div class="card empty">جاري تحميل الأوردرات…</div>';try{await Promise.race([loadCourier(),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),15000))])}catch(e){console.error(e);toast('مقدرتش أحمّل الأوردرات — دوس تحديث')}renderCourier();
     pollT=setInterval(async()=>{if(document.hidden||cBusy)return;try{await loadCourier();renderCourier()}catch(e){}},30000);
   }
 }
 (async()=>{
   if(!window.supabase||!CFG.url||/YOUR/.test(CFG.url)){show('login');$('#lf').innerHTML='<h1>البوالص</h1><p>الموقع محتاج يتربط بقاعدة البيانات: افتح ملف config.js وحط فيه بيانات Supabase.</p>';return}
-  sb=supabase.createClient(CFG.url,CFG.key);
+  sb=supabase.createClient(CFG.url,CFG.key,{auth:{storageKey:'ms-bawales-auth',persistSession:true,autoRefreshToken:true,lock:async(n,t,fn)=>await fn()}});
   sb.auth.onAuthStateChange((ev,s)=>{if(ME&&(!s||s.user.id!==ME.id))setTimeout(()=>location.reload(),50)});
   try{await boot()}catch(e){showLogin('مقدرتش أوصل للسيرفر. اتأكد من النت وجرّب تاني.')}
 })();
