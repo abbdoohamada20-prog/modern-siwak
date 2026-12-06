@@ -1441,6 +1441,14 @@ afterRender.customers = () => {
 
 
 
+// Every expense also leaves the cash box: a mirror cash row with the same id (expenseId links them).
+async function addExpense(data) {
+  const id = 'ex-' + Date.now().toString(36);
+  await writeDoc('expenses/' + id, data);
+  try { await writeDoc('cash/' + id, { type: 'out', amount: num(data.amount), category: EXP_LABEL[data.cat] || data.cat || 'مصروف', note: (data.note || '') + ' (مصروف)', date: data.date, month: data.month || (data.date || '').slice(0, 7), createdAt: Date.now(), expenseId: id, by: (S.user && S.user.name) || '' }); } catch (e) { toast('المصروف اتسجل بس ماتخصمش من الصندوق — سجّله يدوي'); }
+  return id;
+}
+
 // ======================= CASH BOX =======================
 const CASH_IN = ['تحصيل Power Express', 'إنستاباي / محفظة', 'كاش من عميل', 'تمويل / إيداع', 'أخرى'];
 const CASH_OUT = ['مشتريات', 'مصروفات تشغيل', 'شحن', 'إعلانات', 'سحب نسبة التشغيل', 'سحب للمالك / تحويل للإدارة', 'أخرى'];
@@ -1765,10 +1773,10 @@ afterRender.expenses = () => {
   $('#addExp').onclick = async () => {
     if (!requireWrite()) return; const amount = num($('#e_amount').value); if (!amount) { toast('اكتب المبلغ'); return; }
     const d = $('#e_date').value || today();
-    try { await writeDoc('expenses/ex-' + Date.now().toString(36), { amount, date: d, month: monthOf(d), cat: $('#e_cat').value, note: $('#e_note').value.trim(), createdAt: Date.now() }); toast('تم تسجيل المصروف'); clearFields('e_amount', 'e_note'); } catch (e) { toast('تعذر الحفظ'); }
+    try { await addExpense({ amount, date: d, month: monthOf(d), cat: $('#e_cat').value, note: $('#e_note').value.trim(), createdAt: Date.now() }); toast('تم تسجيل المصروف'); clearFields('e_amount', 'e_note'); } catch (e) { toast('تعذر الحفظ'); }
   };
-  document.querySelectorAll('.expCat').forEach(s => s.onchange = () => requireWrite() && writeDoc('expenses/' + s.dataset.id, { cat: s.value }, 'update').then(() => toast('تم')).catch(() => toast('تعذر الحفظ')));
-  document.querySelectorAll('[data-del-exp]').forEach(b => b.onclick = async () => { if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'تأكيد؟'; return; } if (!requireWrite()) return; await writeDoc('expenses/' + b.dataset.delExp, null, 'delete').catch(() => toast('تعذر الحذف')); });
+  document.querySelectorAll('.expCat').forEach(s => s.onchange = () => requireWrite() && writeDoc('expenses/' + s.dataset.id, { cat: s.value }, 'update').then(() => S.cash.some(c => c.id === s.dataset.id) ? writeDoc('cash/' + s.dataset.id, { category: EXP_LABEL[s.value] || s.value }, 'update') : null).then(() => toast('تم')).catch(() => toast('تعذر الحفظ')));
+  document.querySelectorAll('[data-del-exp]').forEach(b => b.onclick = async () => { if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'تأكيد؟'; return; } if (!requireWrite()) return; await writeDoc('expenses/' + b.dataset.delExp, null, 'delete').then(() => S.cash.some(c => c.id === b.dataset.delExp) ? writeDoc('cash/' + b.dataset.delExp, null, 'delete') : null).catch(() => toast('تعذر الحذف')); });
 };
 
 // ======================= P&L =======================
@@ -3449,7 +3457,7 @@ afterRender.settle = () => {
   });
   _arSettle();
   const sv = $('#ap_save'); if (sv) sv.onclick = async () => { const ap = {}; for (const k of Object.keys(OPS.agents)) ap[k] = { perOrder: num($('#ap_po_' + k).value), fixed: num($('#ap_fx_' + k).value) }; await saveOpsCfg({ agentPay: ap }); toast('اتحفظت'); };
-  document.querySelectorAll('[data-salary]').forEach(b => b.onclick = async () => { const k = b.dataset.salary; const amt = num($('#ap_fx_' + k).value); if (!amt || !confirm(`سجّل مرتب ${OPS.agents[k]} ${fmt(amt)} ج لشهر ${monthName(thisMonth())}؟`)) return; const d = today(); await writeDoc('expenses/ex-' + Date.now().toString(36), { amount: amt, date: d, month: d.slice(0, 7), cat: 'salaries', note: `مرتب ${OPS.agents[k]} (فابريزيو) — ${monthName(thisMonth())}`, createdAt: Date.now() }); toast('اتسجل'); });
+  document.querySelectorAll('[data-salary]').forEach(b => b.onclick = async () => { const k = b.dataset.salary; const amt = num($('#ap_fx_' + k).value); if (!amt || !confirm(`سجّل مرتب ${OPS.agents[k]} ${fmt(amt)} ج لشهر ${monthName(thisMonth())}؟`)) return; const d = today(); await addExpense({ amount: amt, date: d, month: d.slice(0, 7), cat: 'salaries', note: `مرتب ${OPS.agents[k]} (فابريزيو) — ${monthName(thisMonth())}`, createdAt: Date.now() }); toast('اتسجل'); });
 };
 // بعد التسوية: سجّل أجرة الأوردرات
 const _bulkWrite = bulkWrite;
@@ -3458,7 +3466,7 @@ bulkWrite = async function (items, onProgress) {
   if (S._pendingPay && items.some(i => i.data && i.data.settlementId)) {
     const { k, cnt } = S._pendingPay; S._pendingPay = null;
     const per = (opsCfg().agentPay[k] || {}).perOrder || 0;
-    if (per && cnt) { const d = today(); await writeDoc('expenses/ex-' + Date.now().toString(36), { amount: per * cnt, date: d, month: d.slice(0, 7), cat: 'salaries', note: `أجرة ${OPS.agents[k]} — ${cnt} أوردر × ${per}`, createdAt: Date.now() }); }
+    if (per && cnt) { const d = today(); await addExpense({ amount: per * cnt, date: d, month: d.slice(0, 7), cat: 'salaries', note: `أجرة ${OPS.agents[k]} — ${cnt} أوردر × ${per}`, createdAt: Date.now() }); }
     audit(k, '', 'settle', `${OPS.agents[k]} — ${cnt} بوليصة`);
   }
   return r;
