@@ -2520,6 +2520,9 @@ function viewCommand() {
   const tod = all.filter(o => o.date === t && o.status !== 'cancelled'), yo = all.filter(o => o.date === addDays(t, -1) && o.status !== 'cancelled');
   const todRev = tod.reduce((a, o) => a + orderRevenue(o), 0), yRev = yo.reduce((a, o) => a + orderRevenue(o), 0);
   const rep = monthReport(all.filter(o => o.month === m), expensesIn([m, m]), S.settings);
+  const mAll = all.filter(o => o.month === m && o.status !== 'cancelled' && o.status !== 'returned');
+  const mTot = mAll.reduce((a, o) => a + orderRevenue(o), 0), mPendL = mAll.filter(o => isPendingDelivery(o) || o.status === 'shipped'), mPend = mPendL.reduce((a, o) => a + orderRevenue(o), 0);
+  const mOpen = mAll.filter(o => ['new', 'confirmed', 'ready', 'problem'].includes(o.status) && !isPendingDelivery(o)), mOpenV = mOpen.reduce((a, o) => a + orderRevenue(o), 0);
   const pend = pendList(), pv = pend.reduce((a, o) => a + codVal(o), 0);
   const pipe = { new: 0, confirmed: 0, ready: 0, shipped: 0, problem: 0 }; all.forEach(o => { if (pipe[o.status] != null) pipe[o.status]++; });
   const al = osAlerts(), h = osHealth();
@@ -2536,6 +2539,11 @@ function viewCommand() {
     <div class="card kpi"><div class="l">مبيعات النهارده (بدون الشحن)</div><div class="v">${fmt(todRev)}</div><div class="d">${delta(todRev, yRev)}</div></div>
     <div class="card kpi"><div class="l">كاش عند شركات الشحن</div><div class="v">${fmt(pv)}</div><div class="d"><a href="#cod">${fmt(pend.length)} شحنة مستنية التوصيل</a></div></div>
     <div class="card kpi"><div class="l">صحة البزنس</div><div class="v" style="color:${h.score >= 75 ? 'var(--good)' : h.score >= 50 ? 'var(--warn)' : 'var(--bad)'}">${h.score}</div><div class="d"><a href="#health">من ١٠٠ — التفاصيل</a></div></div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card kpi"><div class="l">إجمالي مبيعات ${monthName(m)} (بدون الشحن)</div><div class="v">${fmt(mTot)}</div><div class="d">${fmt(mAll.length)} أوردر — كل اللي اتعمل الشهر دا ماعدا الملغي والمرتجع</div></div>
+    <div class="card kpi"><div class="l">منها اتسلّم</div><div class="v" style="color:var(--good)">${fmt(rep.net)}</div><div class="d">${fmt(rep.delivered)} أوردر — محسوبة في الأرباح</div></div>
+    <div class="card kpi"><div class="l">منها لسه مع شركة الشحن</div><div class="v">${fmt(mPend)}</div><div class="d">${fmt(mPendL.length)} أوردر${mOpen.length ? ` · و${fmt(mOpen.length)} لسه ما اتشحنش (${fmt(mOpenV)})` : ''}</div></div>
   </div>
   <div class="grid g2" style="margin-top:14px">
     <div class="card"><h3>محتاج تعمله دلوقتي</h3><div class="sub">أهم التنبيهات — <a href="#alerts">الكل</a></div>${al.slice(0, 6).map(a => `<div class="al-item" style="padding:8px 0"><span class="sev ${a.sev}"></span><div style="flex:1"><div class="b">${esc(a.title)}</div><div class="small muted">${esc(a.detail)}</div></div><a class="btn sm" href="${a.href}">افتح</a></div>`).join('') || '<div class="empty">✓ مفيش حاجة متأخرة</div>'}</div>
