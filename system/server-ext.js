@@ -313,10 +313,10 @@
 (function () {
   const START = '2026-12-01';
   const paidOf = o => Math.max(num(o.paid), num(o.deposit && o.deposit.amount));
-  const CAR = { fabrizio: 'فابريزيو', power: 'باور', other: 'غير محدد (اتشحن على شوبيفاي)' };
+  const CAR = { fabrizio: 'فابريزيو', power: 'باور', fincart: 'فين كارت', other: 'غير محدد (اتشحن على شوبيفاي)' };
   const AGENTS = { hossam: 'حسام', new: 'نيو' };
   const F = S.flow = S.flow || { tab: 'new', car: 'fabrizio', q: '', sel: new Set() };
-  const carOf = o => (o.dispatch && o.dispatch.carrier) || (/فابريزيو|fabrizio/i.test((o.courier || '') + ' ' + (o.shopifyTags || '')) ? 'fabrizio' : /باور|power/i.test(o.courier || '') ? 'power' : 'other');
+  const carOf = o => (o.dispatch && o.dispatch.carrier) || (/فابريزيو|fabrizio/i.test((o.courier || '') + ' ' + (o.shopifyTags || '')) ? 'fabrizio' : /باور|power/i.test(o.courier || '') ? 'power' : /فين ?كارت|fincart/i.test((o.courier || '') + ' ' + (o.shopifyTags || '')) ? 'fincart' : 'other');
   const codOf = o => num(o.dispatch && o.dispatch.cod != null ? o.dispatch.cod : Math.max(0, Math.ceil(num(o.total) - paidOf(o))));
   // اللي بيدخل الصندوق من الأوردر = قيمة المنتجات بس (من غير الشحن) ناقص العربون اللي دخل قبل كده. المدفوع أونلاين مش بيدخل خالص.
   const valOf = o => Math.max(0, num(o.subtotal) - num(o.discount));
@@ -352,7 +352,7 @@
     const RO = window.MS_ME.role === 'viewer';
     const schBtn = o => `<button class="btn sm" data-fsch="${esc(o.id)}">📅 ${o.shipOn ? 'غيّر الميعاد' : 'جدولة'}</button>`;
     const depBtn = o => `<button class="btn sm" data-fdep="${esc(o.id)}">💰 ${num(o.deposit && o.deposit.amount) ? 'عربون ' + fmt(o.deposit.amount) : 'عربون'}</button>`;
-    const act = o => tab === 'deposits' ? (RO ? `<span class="pill">${BL[bucket(o)]}</span>` : `<span class="pill">${BL[bucket(o)]}</span> ${depBtn(o)}`) : RO ? (tab === 'online' ? `<span class="pill">${BL[bucket(o)]}</span>` : '') : tab === 'online' ? `<span class="pill">${BL[bucket(o)]}</span>` : (tab === 'new' || tab === 'scheduled') ? depBtn(o) + ' ' + schBtn(o) + ' ' +  `<button class="btn sm pri" data-fship="${esc(o.id)}|fabrizio">اتشحن فابريزيو</button> <button class="btn sm pri" data-fship="${esc(o.id)}|power">اتشحن باور</button> <button class="btn sm danger" data-fcancel="${esc(o.id)}">إلغاء</button>`
+    const act = o => tab === 'deposits' ? (RO ? `<span class="pill">${BL[bucket(o)]}</span>` : `<span class="pill">${BL[bucket(o)]}</span> ${depBtn(o)}`) : RO ? (tab === 'online' ? `<span class="pill">${BL[bucket(o)]}</span>` : '') : tab === 'online' ? `<span class="pill">${BL[bucket(o)]}</span>` : (tab === 'new' || tab === 'scheduled') ? depBtn(o) + ' ' + schBtn(o) + ' ' +  `<button class="btn sm pri" data-fship="${esc(o.id)}|fabrizio">اتشحن فابريزيو</button> <button class="btn sm pri" data-fship="${esc(o.id)}|power">اتشحن باور</button> <button class="btn sm pri" data-fship="${esc(o.id)}|fincart">اتشحن فين كارت</button> <button class="btn sm danger" data-fcancel="${esc(o.id)}">إلغاء</button>`
       : tab === 'shipped' ? depBtn(o) + ` <button class="btn sm pri" data-fdel="${esc(o.id)}">✓ تم التسليم</button> <button class="btn sm" data-fret="${esc(o.id)}">↩ مرتجع</button> <button class="btn sm" data-fundo="${esc(o.id)}">رجّعه جديد</button>`
       : tab === 'due' ? `<button class="btn sm" data-fundel="${esc(o.id)}">لسه ما اتسلّمش</button>`
       : '';
@@ -373,7 +373,7 @@
         <td class="small">${esc(o.itemsText || unitsText(o.units) || '')}</td>
         <td class="n">${fmt(o.total)}</td>
         <td class="n b">${tab === 'deposits' ? `${fmt(o.deposit.amount)}<div class="small muted">${esc(DM[o.deposit.method] || o.deposit.method || '')}${o.deposit.via ? ' · ' + esc(VIA[o.deposit.via] || '') : ''}<br>${esc(o.deposit.date || (o.deposit.at ? new Date(o.deposit.at).toLocaleDateString('en-CA') : ''))}</div>` : tab === 'new' || tab === 'online' || tab === 'scheduled' ? (paidOf(o) ? fmt(o.paid) : '—') + (isOnline(o) ? '<div class="small muted">أونلاين</div>' : '') : `${fmt(codOf(o))}<div class="small muted">للصندوق ${fmt(dueOf(o))}</div>`}</td>
-        <td class="small">${tab === 'new' ? esc(STL[o.status] || o.status || '') : (tab === 'deposits' || tab === 'scheduled') && !o.dispatch && o.status !== 'shipped' ? '—' : `${esc(CAR[carOf(o)] || o.courier || '')}${o.dispatch && o.dispatch.agent ? ' · ' + esc(AGENTS[o.dispatch.agent] || '') : ''}<div class="ltr">${esc(o.tracking || (o.dispatch && (o.dispatch.boulise || o.dispatch.powerRef)) || '')}</div>${o.collectedAt ? `<div class="muted">اتحصّل ${esc(o.collectedAt)}</div>` : o.deliveredAt ? `<div class="muted">اتسلّم ${esc(o.deliveredAt)}</div>` : ''}`}</td>
+        <td class="small">${tab === 'new' ? esc(STL[o.status] || o.status || '') : (tab === 'deposits' || tab === 'scheduled') && !o.dispatch && o.status !== 'shipped' ? '—' : `${esc(CAR[carOf(o)] || o.courier || '')}${o.dispatch && o.dispatch.agent ? ' · ' + esc(AGENTS[o.dispatch.agent] || '') : ''}<div class="ltr">${esc(o.tracking || (o.dispatch && (o.dispatch.boulise || o.dispatch.powerRef || o.dispatch.fincartRef)) || '')}</div>${o.collectedAt ? `<div class="muted">اتحصّل ${esc(o.collectedAt)}</div>` : o.deliveredAt ? `<div class="muted">اتسلّم ${esc(o.deliveredAt)}</div>` : ''}`}</td>
         <td style="white-space:nowrap">${act(o)}</td></tr>`).join('') || `<tr><td colspan="9" class="empty">مفيش أوردرات هنا</td></tr>`}
       </tbody></table></div></div>`;
   };
@@ -401,13 +401,13 @@
       <div class="form">
         <label>المطلوب تحصيله من العميل<input id="shCod" type="number" step="1" value="${cod}"></label>
         ${car === 'fabrizio' ? `<label>المندوب<select id="shAg">${Object.entries(AGENTS).map(([k, l]) => `<option value="${k}" ${/الجيزة|أكتوبر|زايد/.test((o.gov || '') + (o.address || '')) && k === 'hossam' ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>رقم البوليصة (اختياري)<input id="shRef" class="ltr"></label>`
-        : `<label>رقم شحنة باور (اختياري)<input id="shRef" class="ltr" placeholder="REF-A01-…"></label>`}
+        : car === 'fincart' ? `<label>كود شحنة فين كارت (اختياري)<input id="shRef" class="ltr" placeholder="MODE-DR-…"></label>` : `<label>رقم شحنة باور (اختياري)<input id="shRef" class="ltr" placeholder="REF-A01-…"></label>`}
       </div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-close>إلغاء</button><button class="btn pri" id="shGo">اتشحن</button></div>`, bg => {
       bg.querySelector('#shGo').onclick = async () => {
         const c = num(bg.querySelector('#shCod').value), ref = (bg.querySelector('#shRef').value || '').trim();
         const d = { at: now(), by: opsBy(), carrier: car, cod: c, date: today(), items: o.itemsText || '' };
-        if (car === 'fabrizio') { d.agent = bg.querySelector('#shAg').value; d.boulise = ref; } else { d.powerRef = ref; d.jt = ''; }
+        if (car === 'fabrizio') { d.agent = bg.querySelector('#shAg').value; d.boulise = ref; } else if (car === 'fincart') { d.fincartRef = ref; } else { d.powerRef = ref; d.jt = ''; }
         closeModal();
         await upd(o, { dispatch: d, status: 'shipped', statusLocked: true, pendingDelivery: true, opsConfirmed: true, courier: CAR[car], tracking: ref || o.tracking || '', shippedAt: now() }, `اتشحن ${CAR[car]} — تحصيل ${c}`);
         toast(`${o.num} اتنقل لـ "اتشحن" (${CAR[car]})`);
@@ -505,11 +505,12 @@
     const bal = cashLedger().balance, A = all();
     const due = c => A.filter(o => bucket(o) === 'due' && carOf(o) === c).reduce((s, o) => s + dueOf(o), 0);
     const out = c => A.filter(o => bucket(o) === 'shipped' && carOf(o) === c).reduce((s, o) => s + dueOf(o), 0);
-    const dueT = due('fabrizio') + due('power'), outT = out('fabrizio') + out('power');
+    const CARS3 = ['fabrizio', 'power', 'fincart'];
+    const dueT = CARS3.reduce((t, c) => t + due(c), 0), outT = CARS3.reduce((t, c) => t + out(c), 0);
     return `<div class="grid g3">
       <div class="card kpi"><div class="l">رصيد الصندوق (فلوس في إيدك)</div><div class="v" style="color:${bal < 0 ? 'var(--bad)' : 'var(--brand)'}">${money(bal)}</div><div class="small muted">من حركات الصندوق المسجّلة بس · مدفوع أونلاين راح السعودية ${money(A.filter(o => isOnline(o) && o.status !== 'cancelled').reduce((t, o) => t + num(o.total), 0))} (مش محسوب هنا)</div></div>
-      <div class="card kpi" style="border-color:var(--brand)"><div class="l">مستحق من شركات الشحن (اتسلّم ولسه ما استلمتوش)</div><div class="v">${money(dueT)}</div><div class="small muted">فابريزيو ${money(due('fabrizio'))} · باور ${money(due('power'))} — <a href="#flow" data-gotodue>استلم من هنا</a></div></div>
-      <div class="card kpi"><div class="l">لسه مع الشحن (ما اتسلّمش)</div><div class="v">${money(outT)}</div><div class="small muted">فابريزيو ${money(out('fabrizio'))} · باور ${money(out('power'))}</div></div>
+      <div class="card kpi" style="border-color:var(--brand)"><div class="l">مستحق من شركات الشحن (اتسلّم ولسه ما استلمتوش)</div><div class="v">${money(dueT)}</div><div class="small muted">فابريزيو ${money(due('fabrizio'))} · باور ${money(due('power'))} · فين كارت ${money(due('fincart'))} — <a href="#flow" data-gotodue>استلم من هنا</a></div></div>
+      <div class="card kpi"><div class="l">لسه مع الشحن (ما اتسلّمش)</div><div class="v">${money(outT)}</div><div class="small muted">فابريزيو ${money(out('fabrizio'))} · باور ${money(out('power'))} · فين كارت ${money(out('fincart'))}</div></div>
     </div>` + rest;
   };
   const baseCashAR = afterRender.cash;
