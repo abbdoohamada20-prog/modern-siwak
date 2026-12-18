@@ -1,0 +1,1 @@
+{ "name": "modern-siwak-mcp", "private": true, "type": "module", "dependencies": { "@netlify/functions": "^2.8.2" } }
