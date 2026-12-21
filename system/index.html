@@ -1746,10 +1746,9 @@ function viewExpenses() {
   const by = {}; list.forEach(e => by[e.cat] = (by[e.cat] || 0) + num(e.amount));
   const op = list.filter(e => !BELOW_LINE.has(e.cat)).reduce((s, e) => s + num(e.amount), 0);
   const below = list.filter(e => BELOW_LINE.has(e.cat)).reduce((s, e) => s + num(e.amount), 0);
-  const rows = Object.entries(by).filter(([k]) => !BELOW_LINE.has(k)).map(([k, v]) => ({ label: EXP_LABEL[k] || k, value: v })).sort((a, b) => b.value - a.value);
-  return `<div class="grid g3">
-    <div class="card kpi"><div class="l">مصروفات التشغيل</div><div class="v">${fmt(op)}</div><div class="d">جنيه في الفترة</div></div>
-    <div class="card kpi"><div class="l">تحويلات ومستحقات (خارج التشغيل)</div><div class="v">${fmt(below)}</div><div class="d">تحويلات السعودية + مستحقات الفرع + سحب شخصي</div></div>
+  const rows = Object.entries(by).map(([k, v]) => ({ label: EXP_LABEL[k] || k, value: v })).sort((a, b) => b.value - a.value);
+  return `<div class="grid g2">
+    <div class="card kpi"><div class="l">إجمالي المصروفات</div><div class="v">${fmt(op + below)}</div><div class="d">جنيه في الفترة — كل البنود</div></div>
     <div class="card kpi"><div class="l">عدد البنود</div><div class="v">${fmt(list.length)}</div></div>
   </div>
   <div class="grid g2" style="margin-top:14px">
@@ -1762,7 +1761,7 @@ function viewExpenses() {
       </div>
       <div class="row" style="margin-top:10px"><span class="small muted" id="e_hint"></span><span class="spacer"></span><button class="btn pri" id="addExp">تسجيل</button></div>
     </div>
-    <div class="card"><h3>التوزيع حسب البند</h3><div class="sub">مصروفات التشغيل فقط</div>${barList(rows)}</div>
+    <div class="card"><h3>التوزيع حسب البند</h3><div class="sub">كل البنود</div>${barList(rows)}</div>
   </div>
   <div class="card" style="margin-top:14px"><h3>البنود</h3>
   <div class="tbl-wrap"><table><thead><tr><th>التاريخ</th><th>البند</th><th>الوصف</th><th class="n">المبلغ</th><th></th></tr></thead>
